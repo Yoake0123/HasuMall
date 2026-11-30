@@ -127,45 +127,25 @@
     for (var j = 0; j < items.length; j++) io.observe(items[j]);
   }
 
-  /* ---------- 图片占位探测 ----------
-     元素带 data-src="images/xxx.jpg"，图片存在则显示，缺失保持占位样式。 */
-  // 图片探针：按 data-src 加载；扩展名不符时自动尝试 .jpg/.png/.webp
-  var IMG_EXTS = [".jpg", ".png", ".webp"];
-  function probeImage(el, src, onOk) {
-    var tried = {};
-    function tryLoad(path) {
-      if (tried[path]) return;
-      tried[path] = true;
-      var img = new Image();
-      img.onload = function () {
-        // data-src 可能挂在 <img> 上，也可能挂在容器（如轮播 .slide-bg）上
-        var target = el.tagName === "IMG" ? el : el.querySelector("img");
-        if (target) target.src = path;
-        else el.style.backgroundImage = 'url("' + path + '")';
-        if (onOk) onOk();
-      };
-      img.onerror = function () {
-        var base = path.replace(/\.(jpe?g|png|webp)$/i, "");
-        for (var i = 0; i < IMG_EXTS.length; i++) {
-          if (!tried[base + IMG_EXTS[i]]) { tryLoad(base + IMG_EXTS[i]); return; }
-        }
-      };
-      img.src = path;
-    }
-    tryLoad(src);
+  /* ---------- 图片显示状态 ----------
+     图片使用真实 src 与原生 loading="lazy"；加载成功后显示，失败时保留占位。 */
+  function imageHolder(img) {
+    return img.closest(".img-placeholder, .avatar, .cover, .modal-avatar, .slide-bg");
   }
-  function initImageProbes() {
-    var nodes = document.querySelectorAll("[data-src]");
-    for (var i = 0; i < nodes.length; i++) {
-      (function (el) {
-        var src = el.getAttribute("data-src");
-        if (!src) return;
-        var show = function () {
-          var holder = el.closest(".img-placeholder, .avatar, .cover, .modal-avatar, .slide-bg");
-          if (holder) holder.classList.add("has-img", "is-real");
-        };
-        probeImage(el, src, show);
-      })(nodes[i]);
+  function markImageLoaded(img) {
+    var holder = imageHolder(img);
+    if (holder) holder.classList.add("has-img", "is-real");
+  }
+  function initImageStates() {
+    if (window.__imageStatesReady) return;
+    window.__imageStatesReady = true;
+    document.addEventListener("load", function (e) {
+      var img = e.target;
+      if (img && img.tagName === "IMG" && img.naturalWidth) markImageLoaded(img);
+    }, true);
+    var imgs = document.querySelectorAll("img[src]");
+    for (var i = 0; i < imgs.length; i++) {
+      if (imgs[i].complete && imgs[i].naturalWidth) markImageLoaded(imgs[i]);
     }
   }
 
@@ -179,6 +159,11 @@
   // 小队/成员名 → 配色徽章（音乐页与播放页共用）
   function teamChip(name) {
     return '<span class="tchip tchip-' + teamKey(name) + '">' + esc(name) + "</span>";
+  }
+
+  function portraitImg(c, alt) {
+    if (!c.portrait) return "";
+    return '<img alt="' + esc(alt) + '" src="' + esc(c.portrait) + '" loading="lazy" decoding="async">';
   }
 
   function initCharactersPage() {
@@ -199,7 +184,7 @@
         '<button class="character-card reveal" data-id="' + esc(c.id) + '" type="button"' + colorAttr + '>' +
           '<div class="avatar ' + avatarClass(c) + '"' + avatarStyle(c) + '>' +
             '<span class="avatar-initial"' + initialStyle(c) + '>' + esc((c.nameJa || c.name || "?").trim().charAt(0)) + "</span>" +
-            '<img alt="' + esc(c.name) + '" data-src="images/characters/' + esc(c.id) + '.jpg">' +
+            portraitImg(c, c.name) +
           "</div>" +
           '<div class="card-body">' +
             "<h3>" + esc(c.nameJa || c.name) + "</h3>" +
@@ -216,7 +201,6 @@
 
     function render(list) {
       grid.innerHTML = list.map(cardHTML).join("");
-      initImageProbes();
       initReveal();
     }
     render(data);
@@ -256,7 +240,7 @@
         '<div class="modal-head">' +
           '<div class="modal-avatar ' + avatarClass(c) + '"' + avatarStyle(c) + '>' +
             '<span class="avatar-initial"' + initialStyle(c) + '>' + esc((c.nameJa || c.name || "?").trim().charAt(0)) + "</span>" +
-            '<img alt="' + esc(c.name) + '" data-src="images/characters/' + esc(c.id) + '.jpg">' +
+            portraitImg(c, c.name) +
           "</div>" +
           '<div class="modal-headinfo">' +
             "<h2>" + esc(c.nameJa || c.name) + "</h2>" +
@@ -277,7 +261,6 @@
         "</div>";
       modal.hidden = false;
       document.body.style.overflow = "hidden";
-      initImageProbes();
       panel.querySelector(".modal-close").addEventListener("click", closeModal);
     }
 
@@ -299,6 +282,12 @@
   }
 
   /* ---------- 音乐页 ---------- */
+  function coverImg(id, alt) {
+    var src = (window.MUSIC_COVERS || {})[id];
+    if (!src) return "";
+    return '<img alt="' + esc(alt) + '" src="' + esc(src) + '" loading="lazy" decoding="async">';
+  }
+
   function initMusicPage() {
     var grid = document.getElementById("music-grid");
     if (!grid) return;
@@ -335,14 +324,12 @@
       var teamRow = s.teams.length > 1
         ? '<div class="artist">' + s.teams.map(teamChip).join("") + "</div>"
         : '<div class="artist">' + teamChip(s.teams[0]) + "</div>";
-      // 封面：品番（LAC/LZC 开头）对应 images/music/<品番>.jpg，配信等伪品番回退到 id
-      var coverTok = String(s.catNo || "").split("/")[0].trim();
-      var coverKey = /^(LAC|LZC)/.test(coverTok) ? coverTok : s.id;
+      // 封面来自 js/music-covers.js；无封面条目不发起图片请求。
       return (
         '<a class="music-card reveal" href="music-detail.html?id=' + encodeURIComponent(s.id) + '">' +
           '<div class="cover av-' + tk + '">' +
             '<span class="note">♪</span>' +
-            '<img alt="' + esc(s.titleJa) + '" data-src="images/music/' + esc(coverKey) + '.jpg">' +
+            coverImg(s.id, s.titleJa) +
             '<span class="rel-no">' + esc(s.no) + "</span>" +
           "</div>" +
           '<div class="info">' +
@@ -398,7 +385,6 @@
       } else {
         grid.innerHTML = list.map(cardHTML).join("");
       }
-      initImageProbes();
       initReveal();
     }
 
@@ -698,14 +684,13 @@
 
     document.title = entry.titleJa + " | 蓮ノ空モール";
     var tk = entry.teams.length === 1 ? teamKey(entry.teams[0]) : "gen";
-    var coverKey = String(entry.catNo || "").split("/")[0].trim();
 
     /* 当前曲信息面板（大封面 / 碟名 / 品番 / 演唱小队） */
     var panelHTML =
       '<div class="md-panel reveal">' +
         '<div class="md-cover cover av-' + tk + '">' +
           '<span class="note">♪</span>' +
-          '<img alt="' + esc(entry.titleJa) + '" data-src="images/music/' + esc(coverKey) + '.jpg">' +
+          coverImg(entry.id, entry.titleJa) +
           '<span class="rel-no">' + esc(entry.no) + "</span>" +
         "</div>" +
         '<div class="md-info">' +
@@ -763,7 +748,6 @@
           playable.length + " / " + tracks.length + " 曲有本地音频</span></h2>" +
         '<ol class="md-list" id="md-list">' + listHTML + "</ol>" +
       "</section>";
-    initImageProbes();
     initReveal();
 
     if (!playable.length) return;
@@ -897,6 +881,7 @@
 
   /* ---------- 启动 ---------- */
   document.addEventListener("DOMContentLoaded", function () {
+    initImageStates();
     initNav();
     initCarousel();
     initCharactersPage();
@@ -904,7 +889,6 @@
     initMusicDetail();
     initStoryPage();
     initStoryDetail();
-    initImageProbes();
     initReveal();
   });
 })();
