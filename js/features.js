@@ -1,0 +1,467 @@
+/* ============================================================
+   蓮ノ空モール · 全站搜索 + 页面导航
+   依赖：js/search-index.js；数据页另需 js/analytics-data.js
+   ============================================================ */
+(function () {
+  "use strict";
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+  function num(n) {
+    return String(n == null ? 0 : n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  function norm(s) {
+    var t = String(s == null ? "" : s);
+    if (t.normalize) t = t.normalize("NFKC");
+    return t.toLowerCase();
+  }
+  function tokensOf(q) {
+    return norm(q).split(/\s+/).filter(Boolean);
+  }
+  function escapeReg(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+  function highlight(text, tokens) {
+    var raw = String(text == null ? "" : text);
+    if (!tokens.length) return esc(raw);
+    var sorted = tokens.slice().sort(function (a, b) { return b.length - a.length; });
+    var re = new RegExp("(" + sorted.map(escapeReg).join("|") + ")", "gi");
+    var parts = raw.split(re);
+    var out = "";
+    for (var i = 0; i < parts.length; i++) {
+      out += i % 2 ? "<mark>" + esc(parts[i]) + "</mark>" : esc(parts[i]);
+    }
+    return out;
+  }
+  function snippet(text, tokens, radius) {
+    var raw = String(text == null ? "" : text);
+    var lower = raw.toLowerCase();
+    var at = -1, len = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var hit = lower.indexOf(tokens[i]);
+      if (hit >= 0 && (at < 0 || hit < at)) { at = hit; len = tokens[i].length; }
+    }
+    if (at < 0) return raw.slice(0, radius * 2);
+    var start = Math.max(0, at - radius);
+    var end = Math.min(raw.length, at + len + radius);
+    return (start > 0 ? "…" : "") + raw.slice(start, end) + (end < raw.length ? "…" : "");
+  }
+
+  var TYPE = {
+    character: { label: "角色", cls: "character" },
+    story: { label: "剧情", cls: "story" },
+    music: { label: "发行", cls: "music" },
+    track: { label: "曲目", cls: "track" },
+    page: { label: "页面", cls: "page" },
+    line: { label: "全文", cls: "line" }
+  };
+  var GROUP_ORDER = ["character", "story", "music", "track", "page", "line"];
+  var GROUP_LABEL = { character: "角色", story: "剧情", music: "音乐发行", track: "曲目", page: "页面", line: "剧情全文" };
+
+  /* ============================ 搜索 ============================ */
+  function initSearch() {
+    if (window.__siteSearchReady) return;
+    window.__siteSearchReady = true;
+
+    var overlay = null, input = null, results = null, meta = null;
+    var fullBtn = null, fullStatus = null;
+    var fullState = "idle";
+    var active = [], activeIndex = -1;
+    var timer = null;
+    var lastFocus = null;
+
+    function ensure() {
+      if (overlay) return;
+      overlay = document.createElement("div");
+      overlay.className = "search-overlay";
+      overlay.hidden = true;
+      overlay.innerHTML =
+        '<button class="search-backdrop" type="button" data-search-close aria-label="关闭搜索"></button>' +
+        '<div class="search-panel" role="dialog" aria-modal="true" aria-labelledby="search-title">' +
+          '<div class="search-head">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>' +
+            '<input class="search-input" id="search-title" type="search" autocomplete="off" spellcheck="false" placeholder="搜索角色、剧情、音乐、页面…">' +
+            '<button class="search-esc" type="button" data-search-close>Esc</button>' +
+          "</div>" +
+          '<div class="search-meta" id="search-meta" role="status" aria-live="polite"></div>' +
+          '<div class="search-results" id="search-results" role="listbox" aria-label="搜索结果"></div>' +
+          '<div class="search-fullbar">' +
+            '<button type="button" id="search-full">搜索剧情全文</button>' +
+            '<span id="search-full-status" role="status" aria-live="polite"></span>' +
+          "</div>" +
+          '<div class="search-foot"><span>↑↓ 选择 · Enter 打开 · Esc 关闭</span>' +
+            '<span>轻量索引 <span id="search-count"></span> 条</span></div>' +
+        "</div>";
+      document.body.appendChild(overlay);
+
+      input = overlay.querySelector(".search-input");
+      results = overlay.querySelector(".search-results");
+      meta = overlay.querySelector(".search-meta");
+      fullBtn = overlay.querySelector("#search-full");
+      fullStatus = overlay.querySelector("#search-full-status");
+      overlay.querySelector("#search-count").textContent = num((window.SEARCH_INDEX || []).length);
+
+      overlay.addEventListener("keydown", function (e) {
+        if (e.key !== "Tab") return;
+        var panel = overlay.querySelector(".search-panel");
+        var list = panel.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])');
+        if (!list.length) return;
+        var first = list[0], last = list[list.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      });
+
+      input.addEventListener("input", function () {
+        clearTimeout(timer);
+        timer = setTimeout(render, 110);
+      });
+      input.addEventListener("keydown", onInputKey);
+      results.addEventListener("click", function (e) {
+        var quick = e.target.closest("[data-search-quick]");
+        if (quick) {
+          input.value = quick.getAttribute("data-search-quick");
+          render();
+          input.focus();
+          return;
+        }
+        if (e.target.closest(".search-result")) close();
+      });
+      fullBtn.addEventListener("click", function () {
+        if (fullState === "loading" || window.SEARCH_LINES) return;
+        loadFull(function () {
+          updateFullUI();
+          render();
+        });
+      });
+      updateFullUI();
+    }
+
+    function open() {
+      ensure();
+      if (overlay.hidden) lastFocus = document.activeElement;
+      overlay.hidden = false;
+      document.body.style.overflow = "hidden";
+      input.value = "";
+      render();
+      updateFullUI();
+      setTimeout(function () { input.focus(); }, 20);
+    }
+    function close() {
+      if (!overlay || overlay.hidden) return;
+      overlay.hidden = true;
+      document.body.style.overflow = "";
+      active = [];
+      activeIndex = -1;
+      if (lastFocus && lastFocus.focus) {
+        try { lastFocus.focus(); } catch (err) { /* ignore */ }
+      }
+      lastFocus = null;
+    }
+
+    function loadFull(done) {
+      if (window.SEARCH_LINES) { fullState = "ready"; done(true); return; }
+      if (fullState === "loading") return;
+      fullState = "loading";
+      updateFullUI();
+      var s = document.createElement("script");
+      s.src = "js/search-fulltext.js";
+      s.onload = function () {
+        if (window.SEARCH_LINES) { fullState = "ready"; done(true); }
+        else { fullState = "error"; done(false); }
+        updateFullUI();
+      };
+      s.onerror = function () {
+        fullState = "error";
+        updateFullUI();
+        done(false);
+      };
+      document.body.appendChild(s);
+    }
+
+    function updateFullUI() {
+      if (!fullBtn) return;
+      if (window.SEARCH_LINES) {
+        fullBtn.disabled = true;
+        fullBtn.textContent = "全文已载入";
+        fullStatus.textContent = "可检索 " + num(window.SEARCH_LINES.length) + " 行剧情台词。";
+      } else if (fullState === "loading") {
+        fullBtn.disabled = true;
+        fullBtn.textContent = "正在载入…";
+        fullStatus.textContent = "首次深搜约加载 4 MB 台词索引，请稍候。";
+      } else if (fullState === "error") {
+        fullBtn.disabled = false;
+        fullBtn.textContent = "重试全文搜索";
+        fullStatus.textContent = "全文索引载入失败，请确认 js/search-fulltext.js 存在。";
+      } else {
+        fullBtn.disabled = false;
+        fullBtn.textContent = "搜索剧情全文";
+        fullStatus.textContent = "轻量索引不含全部台词；首次深搜约加载 4 MB。";
+      }
+    }
+
+    function scoreRecord(r, tokens) {
+      var title = norm(r.title), sub = norm(r.sub), body = norm(r.body || "");
+      var score = 0;
+      for (var i = 0; i < tokens.length; i++) {
+        var t = tokens[i];
+        var it = title.indexOf(t), is = sub.indexOf(t), ib = body.indexOf(t);
+        if (it < 0 && is < 0 && ib < 0) return -1;
+        if (title === t) score += 1000;
+        else if (it === 0) score += 700;
+        else if (it > 0) score += 450;
+        if (is >= 0) score += 150;
+        if (ib >= 0) score += 60;
+      }
+      return score + Math.max(0, 60 - title.length);
+    }
+
+    function searchMeta(tokens) {
+      var rows = [];
+      var src = window.SEARCH_INDEX || [];
+      for (var i = 0; i < src.length; i++) {
+        var score = scoreRecord(src[i], tokens);
+        if (score >= 0) rows.push({ r: src[i], score: score });
+      }
+      rows.sort(function (a, b) { return b.score - a.score || a.r.title.length - b.r.title.length; });
+      return rows;
+    }
+
+    function searchFull(tokens) {
+      var lines = window.SEARCH_LINES || [];
+      var rows = [];
+      var titles = {};
+      (window.SEARCH_INDEX || []).forEach(function (r) {
+        if (r.type === "story") titles[r.id] = r.title;
+      });
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        var text = norm(line.t);
+        var score = 0, ok = true;
+        for (var j = 0; j < tokens.length; j++) {
+          var at = text.indexOf(tokens[j]);
+          if (at < 0) { ok = false; break; }
+          score += at === 0 ? 30 : 12;
+        }
+        if (!ok) continue;
+        rows.push({
+          r: {
+            type: "line",
+            title: titles[line.s] || line.s,
+            sub: (line.sp ? line.sp + " · " : "") + "第 " + (line.p + 1) + " 节",
+            body: line.t,
+            url: "story-detail.html?id=" + line.s + "&part=" + line.p
+          },
+          score: score
+        });
+      }
+      rows.sort(function (a, b) { return b.score - a.score; });
+      return rows;
+    }
+
+    function resultHTML(r, tokens) {
+      var metaType = TYPE[r.type] || TYPE.page;
+      return '<a class="search-result" href="' + esc(r.url) + '" role="option">' +
+        '<span class="search-type search-type-' + metaType.cls + '">' + metaType.label + "</span>" +
+        '<span class="search-result-main">' +
+          '<span class="search-result-title">' + highlight(r.title, tokens) + "</span>" +
+          '<span class="search-result-sub">' + highlight(r.sub, tokens) + "</span>" +
+          '<span class="search-result-body">' + highlight(snippet(r.body, tokens, 42), tokens) + "</span>" +
+        "</span></a>";
+    }
+
+    function render() {
+      if (!results) return;
+      var q = input.value.trim();
+      var tokens = tokensOf(q);
+      active = [];
+      activeIndex = -1;
+
+      if (!tokens.length) {
+        meta.textContent = "输入关键词开始搜索；支持中/日文、罗马字与品番。";
+        results.innerHTML =
+          '<div class="search-empty"><div class="big">⌕</div>搜索角色、剧情、音乐或页面</div>' +
+          '<div class="search-quick">' +
+            ["花帆", "毕业", "Link to the FUTURE", "105012", "みらくらぱーく！", "沙知"]
+              .map(function (w) { return '<button type="button" data-search-quick="' + esc(w) + '">' + esc(w) + "</button>"; }).join("") +
+          "</div>";
+        return;
+      }
+
+      var rows = searchMeta(tokens);
+      var groups = {};
+      rows.forEach(function (row) {
+        (groups[row.r.type] = groups[row.r.type] || []).push(row);
+      });
+
+      if (window.SEARCH_LINES) {
+        var fullRows = searchFull(tokens);
+        if (fullRows.length) groups.line = fullRows.slice(0, 30);
+      }
+
+      var total = 0;
+      GROUP_ORDER.forEach(function (type) {
+        if (groups[type]) total += Math.min(groups[type].length, type === "line" ? 30 : 8);
+      });
+
+      if (!total) {
+        meta.textContent = "未找到「" + q + "」相关结果";
+        results.innerHTML = '<div class="search-empty"><div class="big">？</div>没有匹配结果，试试更短的关键词。' +
+          (window.SEARCH_LINES ? "" : "<br>也可以点击下方按钮搜索剧情全文。") + "</div>";
+        return;
+      }
+
+      meta.textContent = "显示 " + total + " 条结果" + (window.SEARCH_LINES ? "（含剧情全文）" : "");
+      var html = "";
+      GROUP_ORDER.forEach(function (type) {
+        var list = groups[type];
+        if (!list || !list.length) return;
+        var limit = type === "line" ? 30 : 8;
+        var shown = Math.min(list.length, limit);
+        html += '<div class="search-group"><div class="search-group-title">' +
+          GROUP_LABEL[type] + " · " + (shown < list.length ? "显示 " + shown + " / " + list.length : list.length) + "</div>";
+        for (var i = 0; i < shown; i++) {
+          html += resultHTML(list[i].r, tokens);
+        }
+        html += "</div>";
+      });
+      results.innerHTML = html;
+
+      var nodes = results.querySelectorAll(".search-result");
+      for (var i = 0; i < nodes.length; i++) {
+        active.push(nodes[i]);
+        nodes[i].addEventListener("mouseenter", function () { setActive(active.indexOf(this)); });
+      }
+    }
+
+    function setActive(n) {
+      if (!active.length) return;
+      if (activeIndex >= 0 && active[activeIndex]) active[activeIndex].classList.remove("active");
+      activeIndex = (n + active.length) % active.length;
+      active[activeIndex].classList.add("active");
+      active[activeIndex].setAttribute("aria-selected", "true");
+      active[activeIndex].scrollIntoView({ block: "nearest" });
+    }
+
+    function onInputKey(e) {
+      if (e.key === "ArrowDown") { e.preventDefault(); setActive(activeIndex + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); setActive(activeIndex - 1); }
+      else if (e.key === "Enter" && activeIndex >= 0 && active[activeIndex]) {
+        e.preventDefault();
+        active[activeIndex].click();
+      }
+    }
+
+    document.addEventListener("click", function (e) {
+      if (e.target.closest("[data-search-open]")) { e.preventDefault(); open(); }
+      else if (e.target.closest("[data-search-close]")) { e.preventDefault(); close(); }
+    });
+    document.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === "k") {
+        e.preventDefault();
+        open();
+      } else if (e.key === "Escape") {
+        close();
+      }
+    });
+  }
+
+  /* ---------- 回到顶部 + 右侧页面概览 ---------- */
+  function initPageNav() {
+    var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    var topBtn = document.createElement("button");
+    topBtn.type = "button";
+    topBtn.className = "to-top";
+    topBtn.setAttribute("aria-label", "回到顶部");
+    topBtn.title = "回到顶部";
+    topBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6"/><path d="m6 12 6-6 6 6"/></svg>';
+    document.body.appendChild(topBtn);
+    topBtn.addEventListener("click", function () {
+      window.scrollTo({ top: 0, behavior: reduceMotion && reduceMotion.matches ? "auto" : "smooth" });
+    });
+
+    var rail = document.createElement("nav");
+    rail.className = "page-rail";
+    rail.setAttribute("aria-label", "页面概览");
+    document.body.appendChild(rail);
+
+    var targets = [];
+    var links = [];
+    var ticking = false;
+
+    function labelOf(el) {
+      var label = el.getAttribute("data-toc");
+      if (!label) {
+        var h = el.querySelector("h2, h3");
+        label = h ? h.textContent : "";
+      }
+      return label.replace(/\s+/g, " ").trim();
+    }
+
+    function setActive() {
+      ticking = false;
+      if (!targets.length) return;
+      var active = 0;
+      for (var i = 0; i < targets.length; i++) {
+        if (targets[i].getBoundingClientRect().top <= 140) active = i;
+      }
+      for (var k = 0; k < links.length; k++) {
+        var on = k === active;
+        links[k].classList.toggle("active", on);
+        if (on) links[k].setAttribute("aria-current", "true");
+        else links[k].removeAttribute("aria-current");
+      }
+    }
+
+    function requestSpy() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(setActive);
+    }
+
+    function build() {
+      targets = [];
+      links = [];
+      rail.innerHTML = "";
+      var nodes = document.querySelectorAll("[data-toc]");
+      var autoId = 0;
+      for (var n = 0; n < nodes.length; n++) {
+        var el = nodes[n];
+        var label = labelOf(el);
+        if (!label) continue;
+        if (!el.id) el.id = "page-toc-" + (autoId++);
+        if (el.getClientRects().length === 0) continue;
+        var a = document.createElement("a");
+        a.href = "#" + el.id;
+        a.setAttribute("aria-label", label);
+        a.innerHTML = '<span class="rail-label">' + esc(label) + '</span><i class="rail-dot" aria-hidden="true"></i>';
+        rail.appendChild(a);
+        targets.push(el);
+        links.push(a);
+      }
+      rail.classList.toggle("on", targets.length >= 3);
+      setActive();
+    }
+
+    function onScroll() {
+      topBtn.classList.toggle("show", window.scrollY > 480);
+      rail.classList.toggle("show", window.scrollY > 200);
+      requestSpy();
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", requestSpy);
+    window.addEventListener("site:toc", build);
+    window.addEventListener("hashchange", requestSpy);
+    build();
+    onScroll();
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    initSearch();
+    initPageNav();
+  });
+})();

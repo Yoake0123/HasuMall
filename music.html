@@ -5,7 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>音乐作品 | 蓮ノ空モール</title>
   <meta name="description" content="蓮ノ空女学院スクールアイドルクラブ 音乐作品一览：编号单曲、迷你专辑、编号专辑、小队单曲、小队合发单曲等等曲目。点击卡片可进入播放页试听。">
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+  <meta name="theme-color" content="#3d7fa6">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="蓮ノ空モール">
+  <meta property="og:title" content="音乐作品 | 蓮ノ空モール">
+  <meta property="og:description" content="蓮ノ空女学院スクールアイドルクラブ 音乐作品一览：编号单曲、迷你专辑、编号专辑、小队单曲、小队合发单曲等等曲目。点击卡片可进入播放页试听。">
+  <meta property="og:image" content="images/banner-1.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/features.css">
 </head>
 <body>
 
@@ -22,7 +31,12 @@
           <li><a href="characters.html">角色介绍</a></li>
           <li><a href="story.html">剧情时间线</a></li>
           <li><a href="music.html" class="active">音乐作品</a></li>
+          <li><a href="visualization.html">数据</a></li>
         </ul>
+        <button class="search-trigger" type="button" data-search-open aria-label="全站搜索（Ctrl+K）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <span class="search-label">搜索</span><kbd>Ctrl K</kbd>
+        </button>
       </nav>
     </div>
   </header>
@@ -31,8 +45,7 @@
     <section class="page-hero">
       <h1>音乐作品</h1>
       <div class="hero-en">Music</div>
-      <p class="desc">按发行体系整理的直至2026年11月前发布的所有曲目。
-        <br>点击任意卡片进入播放页试听。</p>
+      <p class="desc">按发行体系整理的直至2026年11月前发布的所有曲目。点击任意卡片进入播放页试听。</p>
     </section>
 
     <section class="section">
@@ -67,6 +80,8 @@
           <a href="index.html">首页</a>
           <a href="characters.html">角色</a>
           <a href="story.html">剧情</a>
+          <a href="music.html">音乐</a>
+          <a href="visualization.html">数据</a>
         </nav>
       </div>
       <div class="footer-copy">前端开发高阶 课程作业 | 2026.11</div>
@@ -75,6 +90,8 @@
 
   <script src="js/music-data.js"></script>
   <script src="js/music-covers.js"></script>
+  <script src="js/search-index.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/features.js"></script>
 </body>
 </html>

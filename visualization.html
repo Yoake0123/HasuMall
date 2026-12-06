@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据可视化 | 蓮ノ空モール</title>
+  <meta name="description" content="蓮ノ空女学院剧情与角色数据可视化：章节体量、对话流向、母题演化、角色轨迹与情绪弧线。">
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+  <meta name="theme-color" content="#3d7fa6">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="蓮ノ空モール">
+  <meta property="og:title" content="数据可视化 | 蓮ノ空モール">
+  <meta property="og:description" content="蓮ノ空女学院剧情与角色数据可视化：章节体量、对话流向、母题演化、角色轨迹与情绪弧线。">
+  <meta property="og:image" content="images/banner-1.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/features.css">
+  <link rel="stylesheet" href="css/visualization.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-crest">蓮</span>
+        <span class="brand-title">蓮ノ空モール<span class="brand-sub">HASUNOSORA'S MALL</span></span>
+      </a>
+      <nav aria-label="主导航">
+        <button class="nav-toggle" aria-label="展开菜单"><span></span><span></span><span></span></button>
+        <ul class="nav-list">
+          <li><a href="index.html">首页</a></li>
+          <li><a href="characters.html">角色介绍</a></li>
+          <li><a href="story.html">剧情时间线</a></li>
+          <li><a href="music.html">音乐作品</a></li>
+          <li><a href="visualization.html" class="active">数据</a></li>
+        </ul>
+        <button class="search-trigger" type="button" data-search-open aria-label="全站搜索（Ctrl+K）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <span class="search-label">搜索</span><kbd>Ctrl K</kbd>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero viz-hero">
+      <h1>数据可视化</h1>
+      <div class="hero-en">Data Visualizations</div>
+      <p class="desc">从 46 章剧情与 54,481 句台词中，观察对话如何流动、母题如何演化、角色如何成长。</p>
+      <div class="viz-hero-stats" aria-label="统计总览">
+        <span><strong data-viz-total-stories>46</strong>章剧情</span>
+        <span><strong data-viz-total-lines>54,481</strong>句台词</span>
+        <span><strong data-viz-total-characters>12</strong>位角色</span>
+        <span><strong data-viz-total-words>95万+</strong>字文本</span>
+      </div>
+    </section>
+
+    <div class="viz-global-era" aria-label="全局期别联动">
+      <div class="container viz-global-era-inner">
+        <span class="viz-global-label">期别联动</span>
+        <button class="active" type="button" data-global-era="all">全部</button>
+        <button type="button" data-global-era="103期">103期</button>
+        <button type="button" data-global-era="104期">104期</button>
+        <button type="button" data-global-era="105期">105期</button>
+        <span class="viz-global-hint">同时切换角色份额、对话矩阵、弦图与小队桥接</span>
+      </div>
+    </div>
+
+    <nav class="viz-anchor-nav" aria-label="数据页内导航">
+      <div class="container viz-anchor-inner">
+        <a href="#viz-overview" class="active" data-viz-anchor="viz-overview">总览</a>
+        <a href="#viz-relations" data-viz-anchor="viz-relations">对话与关系</a>
+        <a href="#viz-themes" data-viz-anchor="viz-themes">主题与叙事</a>
+        <a href="#viz-characters" data-viz-anchor="viz-characters">角色轨迹</a>
+      </div>
+    </nav>
+
+    <section class="viz-section" id="viz-overview" data-toc="总览">
+      <div class="container">
+        <div class="viz-section-head">
+          <span class="viz-kicker">01 / Overview</span>
+          <h2>总览与结构</h2>
+          <p>先看全局：章节体量、期别分布与角色台词份额，建立后续分析的坐标。</p>
+        </div>
+        <div class="viz-grid">
+          <article class="viz-card span-2 reveal">
+            <div class="viz-card-head">
+              <div>
+                <h3>章节体量趋势</h3>
+                <p class="viz-card-sub">按时间线顺序统计每章台词行数，颜色对应期别。悬停查看章节信息，点击进入详情。</p>
+              </div>
+            </div>
+            <div class="viz-chart" id="viz-chapter-chart"></div>
+            <div class="viz-legend" id="viz-chapter-legend"></div>
+          </article>
+
+          <article class="viz-card reveal">
+            <div class="viz-card-head">
+              <div>
+                <h3>期别概览</h3>
+                <p class="viz-card-sub">各期章数、台词量与分节总数。</p>
+              </div>
+            </div>
+            <div class="viz-stat-grid" id="viz-era-stats"></div>
+          </article>
+
+          <article class="viz-card reveal">
+            <div class="viz-card-head">
+              <div>
+                <h3>角色台词份额</h3>
+                <p class="viz-card-sub">按角色统计台词行数；合词会分别计入两人。</p>
+              </div>
+              <div class="viz-role-filter" id="viz-role-filter" aria-label="期别筛选">
+                <button class="active" type="button" data-viz-era="all">全部</button>
+                <button type="button" data-viz-era="103期">103期</button>
+                <button type="button" data-viz-era="104期">104期</button>
+                <button type="button" data-viz-era="105期">105期</button>
+                <button type="button" data-viz-era="特别篇">特别篇</button>
+              </div>
+            </div>
+            <div class="viz-role-list" id="viz-role-chart"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="viz-section" id="viz-relations" data-toc="对话与关系">
+      <div class="container">
+        <div class="viz-section-head">
+          <span class="viz-kicker">02 / Relations</span>
+          <h2>对话与关系</h2>
+          <p>从“谁和谁同场”推进到“谁接谁的话、怎么称呼对方、如何跨队连接”。</p>
+        </div>
+        <div class="viz-grid">
+          <article class="viz-card span-2 reveal">
+            <div class="viz-card-head">
+              <div>
+                <h3>对话流向矩阵</h3>
+                <p class="viz-card-sub">行是前一个说话人，列是下一个说话人。颜色越深，接话越频繁；斜对角留空。点击上方按钮切换期别。</p>
+              </div>
+              <div class="viz-role-filter" id="viz-dialogue-filter" aria-label="对话期别筛选">
+                <button class="active" type="button" data-viz-dialogue-era="all">全部</button>
+                <button type="button" data-viz-dialogue-era="103期">103期</button>
+                <button type="button" data-viz-dialogue-era="104期">104期</button>
+                <button type="button" data-viz-dialogue-era="105期">105期</button>
+              </div>
+            </div>
+            <div class="viz-matrix-scroll" id="viz-dialogue-matrix"></div>
+            <div class="viz-split-note">
+              <div class="viz-top-list" id="viz-dialogue-top"></div>
+              <p class="viz-note">接话 = 同一 Part 中相邻两句由不同主角色说出。合词、独白与全体喊话会打断接话链。</p>
+            </div>
+          </article>
+
+          <article class="viz-card reveal">
+            <div class="viz-card-head">
+              <div>
+                <h3>关系演化弦图</h3>
+                <p class="viz-card-sub">两人在同一 Part 中都有台词即计一次共现。切换期别，观察关系网如何重新组合。</p>
+              </div>
+              <div class="viz-role-filter" id="viz-chord-filter" aria-label="关系期别筛选">
+                <button class="active" type="button" data-viz-chord-era="all">全部</button>
+                <button type="button" data-viz-chord-era="103期">103期</button>
+                <button type="button" data-viz-chord-era="104期">104期</button>
+                <button type="button" data-viz-chord-era="105期">105期</button>
+              </div>
+            </div>
+            <div class="viz-network" id="viz-chord"></div>
+          </article>
+
+          <article class="viz-card reveal">
+            <div class="viz-card-head">
+              <div>
+                <h3>角色共现关系</h3>
+                <p class="viz-card-sub">全时段共现网络。只显示权重最高的 30 条关系，节点大小表示总台词量。</p>
+              </div>
+            </div>
+            <div class="viz-network" id="viz-network"></div>
+          </article>
+
+          <article class="viz-card span-2 reveal">
+            <div class="viz-card-head">
+              <div>
+                <h3>称呼变化矩阵</h3>
+                <p class="viz-card-sub">行是说话人，列是称呼对象。颜色越蓝，敬称比例越高；越粉，越偏爱称（含直呼）。点击单元格查看称呼明细，以及这对组合的接话、共现次数。</p>
+              </div>
+            </div>
+            <div class="viz-matrix-scroll" id="viz-address-matrix"></div>
+            <div class="viz-addr-detail" id="viz-address-detail"></div>
+            <p class="viz-note">称呼从台词文本中自动抽取；「さん / センパイ / 先輩」记为敬称；「ちゃん / さま / 様 / パイセン」以及直呼其名都记为爱称，「っち / りん」等亲昵尾缀同样算爱称。同一名字的假名、汉字、简体写法（如 ひめ / 姫芽 / 姬芽、かほ / 花帆）合并为一个词条，带尾缀的称呼仍分开统计。固定昵称（せっちゃん、花ちゃん、ひめっち、せらりん、いずみん、さっちゃん等）也按爱称计入；「ちゃん先輩」这类复合称呼同样归为爱称。单人说话才计入，合词与独白跳过；单字名直呼（慈、梢、泉）也计入，但会排除温泉、发梢、慈悲等普通词。「次数」是称呼词出现次数，不等于互动次数——有的角色经常同场却很少直呼其名，互动强度请看明细中的接话/共现，或上方的对话流转矩阵。</p>
+          </article>
+
+          <article class="viz-card span-2 reveal">
+            <div class="viz-card-head">
+              <div>
+                <h3>小队边界桥接</h3>
+                <p class="viz-card-sub">跨小队接话越多，连线越粗。右侧列出最常连接不同小队的角色。</p>
+              </div>
+              <div class="viz-role-filter" id="viz-team-filter" aria-label="小队期别筛选">
+                <button class="active" type="button" data-viz-team-era="all">全部</button>
+                <button type="button" data-viz-team-era="103期">103期</button>
+                <button type="button" data-viz-team-era="104期">104期</button>
+                <button type="button" data-viz-team-era="105期">105期</button>
+              </div>
+            </div>
+            <div class="viz-split-chart">
+              <div class="viz-network" id="viz-team-bridge"></div>
+              <div class="viz-top-list" id="viz-team-bridge-top"></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="viz-section" id="viz-themes" data-toc="主题与叙事">
+      <div class="container">
+        <div class="viz-section-head">
+          <span class="viz-kicker">03 / Narrative</span>
+          <h2>主题与叙事</h2>
+          <p>把 46 章文本投影成主题河流、叙事地图、台词回声与情绪波形。</p>
+        </div>
+        <div class="viz-grid">
+          <article class="viz-card span-2 reveal">
+            <div class="viz-card-head">
+              <div>
+                <h3>母题河流</h3>
+                <p class="viz-card-sub">每章主题词命中占比的堆叠面积。面积越大，该章越集中讨论这个主题。</p>
+              </div>
+            </div>
+            <div class="viz-chart" id="viz-motif-river"></div>
+            <div class="viz-legend" id="viz-motif-legend"></div>
+          </article>
+
+          <article class="viz-card span-2 reveal">
+            <div class="viz-card-head">
+              <div>
+                <h3>章节叙事地图</h3>
+                <p class="viz-card-sub">把每章的主题构成、说话人构成、情绪与结构特征做 PCA 降维。相近的章节在图上靠近；底色为各期凸包。</p>
+              </div>
+            </div>
+            <div class="viz-chart" id="viz-semantic-map"></div>
+            <div class="viz-legend" id="viz-semantic-legend"></div>
+            <p class="viz-note">坐标只表示相对位置，不对应真实地理位置。点击圆点进入章节详情。</p>
+          </article>
+
+          <article class="viz-card span-2 reveal">
+            <div class="viz-card-head">
+              <div>
+                <h3>母题回声</h3>
+                <p class="viz-card-sub">同一母题在首次、峰值与末次出现章节之间连成弧线；节点旁标注该章代表性台词。</p>
+              </div>
+            </div>
+            <div class="viz-chart" id="viz-echo-arcs"></div>
+            <div class="viz-legend" id="viz-echo-legend"></div>
+          </article>
+
+          <article class="viz-card span-2 reveal">
+            <div class="viz-card-head">
+              <div>
+                <h3>叙事情绪弧线</h3>
+                <p class="viz-card-sub">每张小图是一章，横轴为 Part，纵轴为情绪词命中强度。金线是希望，红线是紧张，蓝线是悲伤。</p>
+              </div>
+            </div>
+            <div class="viz-emotion-legend">
+              <span><i style="background:#d9ad4e"></i>希望</span>
+              <span><i style="background:#d9534f"></i>紧张</span>
+              <span><i style="background:#5383c3"></i>悲伤</span>
+            </div>
+            <div class="viz-emotion-grid" id="viz-emotion-arcs"></div>
+            <p class="viz-note">情绪值由中文情绪词典统计，只作趋势参考，不等同于角色真实心理状态。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="viz-section" id="viz-characters" data-toc="角色轨迹">
+      <div class="container">
+        <div class="viz-section-head">
+          <span class="viz-kicker">04 / Characters</span>
+          <h2>角色轨迹</h2>
+          <p>每个角色在各章的戏份如何起伏；谁从边缘走向中心，谁在特定篇章集中出现。</p>
+        </div>
+        <div class="viz-grid">
+          <article class="viz-card span-2 reveal">
+            <div class="viz-card-head">
+              <div>
+                <h3>角色戏份山脊图</h3>
+                <p class="viz-card-sub">每条曲线按该角色自身最高值归一化；曲线越高，代表该章戏份越集中。左侧为角色名。</p>
+              </div>
+            </div>
+            <div class="viz-chart" id="viz-ridgeline"></div>
+          </article>
+
+          <article class="viz-card span-2 reveal">
+            <div class="viz-card-head">
+              <div>
+                <h3>角色 × 章节热力图</h3>
+                <p class="viz-card-sub">每行按该角色自身最高值着色，深色表示在该章台词更多。横向滚动查看全部 46 章。</p>
+              </div>
+            </div>
+            <div class="viz-heat-scroll" id="viz-heatmap"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <div class="footer-brand">蓮ノ空女学院スクールアイドルクラブ · 主题介绍站</div>
+          <p class="footer-note">数据由本地构建脚本从剧情与角色数据聚合生成；台词行数按剧本分节统计。</p>
+        </div>
+        <nav class="footer-links" aria-label="页脚导航">
+          <a href="index.html">首页</a>
+          <a href="characters.html">角色</a>
+          <a href="story.html">剧情</a>
+          <a href="music.html">音乐</a>
+          <a href="visualization.html">数据</a>
+        </nav>
+      </div>
+      <div class="footer-copy">前端开发高阶 课程作业 | 2026.11</div>
+    </div>
+  </footer>
+
+  <script src="js/search-index.js"></script>
+  <script src="js/analytics-data.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/features.js"></script>
+  <script src="js/visualization.js"></script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+// 无头校验：全站搜索索引 / 剧情角色统计 / 页面接入（node tools/test-features.mjs）
+import fs from "fs";
+import path from "path";
+import vm from "vm";
+
+const ROOT = path.resolve(import.meta.dirname, "..");
+const read = p => fs.readFileSync(path.join(ROOT, p), "utf8");
+let fail = 0;
+function ok(cond, msg) {
+  if (cond) console.log("  ok " + msg);
+  else { fail++; console.log("  FAIL " + msg); }
+}
+
+function load(file) {
+  const ctx = { window: {} };
+  vm.createContext(ctx);
+  vm.runInContext(read(file), ctx);
+  return ctx.window;
+}
+
+console.log("搜索索引");
+const index = load("js/search-index.js").SEARCH_INDEX;
+const full = load("js/search-fulltext.js").SEARCH_LINES;
+ok(Array.isArray(index) && index.length === 637, "索引 637 条");
+ok(index.filter(r => r.type === "character").length === 12, "角色 12 条");
+ok(index.filter(r => r.type === "story").length === 46, "剧情 46 条");
+ok(index.filter(r => r.type === "music").length === 69, "发行 69 条");
+ok(index.filter(r => r.type === "track").length === 505, "曲目 505 条");
+ok(index.every(r => r.title && r.sub && r.url && r.body), "每条结果字段完整");
+ok(index.every(r => fs.existsSync(path.join(ROOT, r.url.split(/[?#]/)[0]))), "搜索结果 URL 均指向现有页面");
+ok(full.length === 54481, "全文索引 54,481 行");
+ok(full.every(l => l.s && l.t && Number.isInteger(l.p)), "全文行字段完整");
+
+console.log("可视化统计");
+const data = load("js/analytics-data.js").ANALYTICS;
+ok(data.totals.stories === 46 && data.stories.length === 46, "46 章统计");
+ok(data.totals.lines === 54481, "总台词 54,481 行");
+ok(data.totals.characters === 12 && data.characters.length === 12, "12 位角色");
+ok(data.characters.every(c => c.totalLines > 0 && c.chapters && c.eras), "角色统计字段完整");
+ok(data.stories.every(s => s.lineCount > 0 && s.speakers), "章节统计字段完整");
+ok(data.cooccurrence.length === 65, "65 对共现关系");
+ok(data.cooccurrence.every(p => p.count > 0 && p.a !== p.b && p.eras), "共现数据有效且含期别");
+ok(data.turns.length === 126 && data.turns.every(t => t.count > 0 && t.eras), "126 条接话关系");
+ok(data.addresses.length === 124 && data.addresses.every(a => a.count > 0 && a.terms.length && a.eras), "124 组称呼数据");
+const addrOf = (a, b) => data.addresses.find(x => x.a === a && x.b === b);
+ok(addrOf("kaho", "seras").terms.some(t => t.term === "せっちゃん"), "花帆对塞拉斯的「せっちゃん」");
+ok(addrOf("seras", "kaho").terms.some(t => t.term === "花ちゃん"), "塞拉斯对花帆的「花ちゃん」");
+ok(addrOf("rurino", "hime").terms.some(t => t.term === "ひめっち"), "瑠璃乃对姬芽的「ひめっち」");
+ok(addrOf("rurino", "hime").terms.some(t => t.term === "姫芽" && t.count >= 68), "姫芽合并汉字/假名/简体写法");
+ok(!addrOf("rurino", "hime").terms.some(t => t.term === "ひめ" || t.term === "姬芽"), "不再拆分ひめ/姬芽");
+ok(addrOf("hime", "seras").terms.some(t => t.term === "せらりん"), "姬芽对塞拉斯的「せらりん」");
+ok(addrOf("hime", "izumi").terms.some(t => t.term === "いずみん"), "姬芽对泉的「いずみん」");
+ok(addrOf("megumi", "tsuzuri").terms.some(t => t.term === "つづたん"), "慈对缀理的「つづたん」");
+ok(addrOf("kosuzu", "sachi").terms.some(t => t.term === "さっちゃん"), "小铃对沙知的「さっちゃん」");
+ok(addrOf("hime", "rurino").terms.some(t => t.term === "るりちゃんせんぱい"), "姬芽对瑠璃乃的「るりちゃんせんぱい」");
+const topTerm = (a, b) => (addrOf(a, b) ? addrOf(a, b).terms[0] : null);
+ok(addrOf("kozue", "megumi") && addrOf("kozue", "megumi").terms[0].term === "慈" && addrOf("kozue", "megumi").terms[0].count > 50, "梢对慈的直呼「慈」");
+ok(addrOf("megumi", "kozue") && addrOf("megumi", "kozue").terms[0].term === "梢" && addrOf("megumi", "kozue").terms[0].count > 50, "慈对梢的直呼「梢」");
+ok(addrOf("seras", "izumi") && addrOf("seras", "izumi").terms[0].term === "泉" && addrOf("seras", "izumi").terms[0].count > 200, "塞拉斯对泉的直呼「泉」");
+ok(addrOf("seras", "megumi") && !addrOf("seras", "megumi").terms.some(t => t.term === "慈"), "「慈爱」不计入慈的称呼");
+ok(addrOf("tsuzuri", "ginko") && addrOf("tsuzuri", "ginko").terms[0].term === "ぎん" && addrOf("tsuzuri", "ginko").terms[0].count >= 15, "缀理对吟子的「ぎん」");
+ok(addrOf("seras", "ginko") && addrOf("seras", "ginko").terms.some(t => t.term === "吟子" && t.count >= 19) && !addrOf("seras", "ginko").terms.some(t => t.term === "ギンコ"), "ギンコ合并到吟子");
+ok(addrOf("rurino", "megumi") && addrOf("rurino", "megumi").terms.some(t => t.term === "慈" && t.count >= 3) && !addrOf("rurino", "megumi").terms.some(t => t.term === "メグミ"), "メグミ合并到慈");
+ok(addrOf("hime", "rurino") && addrOf("hime", "rurino").terms.some(t => t.term === "るり" && t.count >= 2) && !addrOf("hime", "rurino").terms.some(t => t.term === "ルリ"), "ルリ合并到るり");
+ok(addrOf("tsuzuri", "kosuzu") && addrOf("tsuzuri", "kosuzu").terms.some(t => t.term === "すず"), "缀理对小铃的「すず」");
+ok(addrOf("rurino", "tsuzuri") && addrOf("rurino", "tsuzuri").terms.some(t => t.term.indexOf("つづパイ") === 0), "瑠璃乃对缀理的「つづパイ」");
+ok(addrOf("rurino", "sachi") && addrOf("rurino", "sachi").terms.some(t => t.term === "沙知パイ"), "瑠璃乃对沙知的「沙知パイ」");
+ok(addrOf("rurino", "kozue") && addrOf("rurino", "kozue").terms.filter(t => t.term.indexOf("こずこず") === 0).length >= 2, "瑠璃乃对梢的「こずこずパイセン」系");
+ok(addrOf("megumi", "tsuzuri") && addrOf("megumi", "tsuzuri").terms.some(t => t.term === "つづりん"), "慈对缀理的「つづりん」");
+ok(addrOf("rurino", "sayaka") && addrOf("rurino", "sayaka").terms.some(t => t.term === "さやかさま"), "瑠璃乃对さやか的「さやかさま」");
+ok(addrOf("tsuzuri", "megumi") && addrOf("tsuzuri", "megumi").terms.some(t => t.term === "藤島慈さん"), "平假名全名合并为「藤島慈さん」");
+const VARIANT_TERMS = ["ひめ", "姬芽", "かほ", "カホ", "こずえ", "つづり", "ツヅリ", "るりの", "ルリノ", "めぐみ", "メグミ", "ぎんこ", "ギンコ", "こすず", "いずみ", "さち", "ルリ", "メグ", "ギン"];
+const allTermNames = [];
+data.addresses.forEach(a => a.terms.forEach(t => allTermNames.push(t.term)));
+ok(!allTermNames.some(t => VARIANT_TERMS.indexOf(t) >= 0 || t.indexOf("ふじしま") === 0), "全角色同名异体已合并");
+ok(addrOf("rurino", "sachi").honorific === 2, "パイセン/パイ 按爱称计");
+ok(addrOf("kozue", "megumi").honorific === 1, "直呼其名按爱称计");
+ok(addrOf("hime", "rurino").honorific === 0, "ちゃん先輩按爱称计");
+ok(addrOf("seras", "ginko") && !addrOf("seras", "ginko").terms.some(t => t.term === "ぎん"), "「おぎんさん」不计入吟子的称呼");
+ok(data.echoes.length === 5 && data.echoes.every(e => e.nodes.length === 3), "5 条母题回声链");
+ok(data.teamBridges.teams.length === 4 && data.teamBridges.teams.indexOf("原三队兼任") < 0 && data.teamBridges.matrix.length > 0, "4 支小队桥接（不含兼任）");
+ok(data.teamBridges.characters.every(c => c.id !== "sachi"), "兼任角色不参与桥接排行");
+ok(data.stories.every(s => s.themes && s.themeShare && s.emotionByPart && Number.isFinite(s.x) && Number.isFinite(s.y)), "章节主题/情绪/坐标字段完整");
+ok(data.themes.length === 9 && data.emotions.length === 5, "主题与情绪维度");
+
+console.log("页面接入");
+for (const page of ["index.html", "characters.html", "story.html", "story-detail.html",
+  "music.html", "music-detail.html", "visualization.html"]) {
+  const html = read(page);
+  ok(html.includes('href="css/features.css"'), page + " 引入 features.css");
+  ok(html.includes("js/search-index.js"), page + " 引入搜索索引");
+  ok(html.includes("js/features.js"), page + " 引入 features.js");
+  ok(html.includes("data-search-open"), page + " 有搜索入口");
+  ok(html.includes('href="visualization.html"'), page + " 有数据页导航");
+}
+const viz = read("visualization.html");
+["viz-chapter-chart", "viz-era-stats", "viz-role-chart", "viz-heatmap", "viz-network",
+  "viz-dialogue-matrix", "viz-dialogue-top", "viz-chord", "viz-address-matrix", "viz-address-detail",
+  "viz-team-bridge", "viz-team-bridge-top", "viz-ridgeline", "viz-motif-river", "viz-motif-legend",
+  "viz-semantic-map", "viz-semantic-legend", "viz-echo-arcs", "viz-echo-legend", "viz-emotion-arcs"]
+  .forEach(id => ok(viz.includes('id="' + id + '"'), "数据页含 #" + id));
+ok(viz.includes("js/analytics-data.js"), "数据页引入统计脚本");
+ok(viz.includes("js/visualization.js"), "数据页引入可视化脚本");
+ok(viz.includes("css/visualization.css"), "数据页引入可视化样式");
+ok(viz.includes('class="viz-anchor-nav"'), "数据页有页内导航");
+ok(viz.includes("viz-relations") && viz.includes("viz-themes"), "数据页分区导航目标存在");
+ok(!viz.includes("viz-music") && !viz.includes("音乐联动"), "数据页已移除音乐联动");
+ok(!("music" in data) && !("music" in data.totals), "统计中已移除音乐数据");
+
+console.log("页面导航");
+const readAll = ["index.html", "characters.html", "story.html", "story-detail.html",
+  "music.html", "music-detail.html", "visualization.html"].map(read).join("\n");
+ok(readAll.includes('id="story-detail-root"') && readAll.includes('id="music-detail-root"'), "详情页容器存在");
+for (const page of ["index.html", "characters.html", "story.html", "story-detail.html",
+  "music.html", "music-detail.html", "visualization.html"]) {
+  ok(read(page).includes("js/features.js"), page + " 载入页面导航脚本");
+}
+ok((read("index.html").match(/data-toc=/g) || []).length === 4, "首页 4 个概览锚点");
+ok((read("visualization.html").match(/data-toc=/g) || []).length === 4, "数据页 4 个概览锚点");
+const mainJs = read("js/main.js");
+ok(mainJs.includes('id="sd-sec-') && mainJs.includes('id="sd-script"'), "剧情详情生成小节锚点");
+ok(mainJs.includes('id="md-info"') && mainJs.includes('id="md-player"') && mainJs.includes('id="md-tracks"'), "音乐详情生成小节锚点");
+ok(mainJs.includes('id="era-') && mainJs.includes('id="cat-'), "列表页生成期别与分类锚点");
+ok(read("js/features.js").includes("page-rail") && read("js/features.js").includes("to-top"), "概览轴与回到顶部脚本");
+ok(read("js/features.js").includes('rail.classList.toggle("show"'), "概览轴滚动后才显现");
+ok(read("css/style.css").includes(".page-rail .rail-dot") && read("css/style.css").includes(".to-top"), "概览轴与回到顶部样式");
+
+console.log("六项体验优化");
+const allPages = ["index.html", "characters.html", "story.html", "story-detail.html",
+  "music.html", "music-detail.html", "visualization.html"];
+ok(fs.existsSync("images/favicon.svg"), "favicon 文件存在");
+for (const page of allPages) {
+  const html = read(page);
+  ok(html.includes("images/favicon.svg"), page + " 引入 favicon");
+  ok(html.includes('property="og:title"') && html.includes("twitter:card"), page + " 分享 meta");
+  const footer = /<nav class="footer-links"[\s\S]*?<\/nav>/.exec(html);
+  ok(footer && ["index.html", "characters.html", "story.html", "music.html", "visualization.html"]
+    .every(href => footer[0].includes('href="' + href + '"')), page + " 页脚统一 5 项");
+}
+ok(!/<p class="desc">[\s\S]{0,120}<br>/.test(read("characters.html") + read("story.html") + read("music.html")), "首屏文案无硬换行");
+ok(read("css/style.css").includes("text-wrap: balance"), "首屏文案宽度自适应");
+ok(mainJs.includes("md-pager") && mainJs.includes("上一张"), "音乐详情上一张/下一张");
+ok(mainJs.includes("setPageMeta") && mainJs.includes('p.titleZh + " | 蓮ノ空モール"'), "剧情详情动态标题");
+ok(mainJs.includes("syncUrl") && mainJs.includes("popstate"), "列表页 URL 状态同步");
+ok(mainJs.includes("pushState") && read("js/visualization.js").includes("pushState"), "URL 状态支持前进/后退");
+const featJs = read("js/features.js");
+ok(featJs.includes('role="status" aria-live="polite"') && featJs.includes("lastFocus"), "搜索 aria-live 与焦点返回");
+ok(featJs.includes('e.key !== "Tab"'), "搜索焦点陷阱");
+const vizJs = read("js/visualization.js");
+ok(viz.includes("viz-global-era") && vizJs.includes("syncGlobalEra") && vizJs.includes("syncVizUrl"), "数据页全局期别联动 + URL");
+ok(vizJs.includes("initTooltips") && read("css/visualization.css").includes(".viz-tooltip"), "自定义悬浮提示");
+ok(!/.viz-anchor-navs*{[^}]*position:s*sticky/.test(read("css/visualization.css")), "数据页页内导航不吸顶");
+ok(!featJs.includes("viz-panel-story") && !featJs.includes("initVisualization"), "旧可视化代码已移除");
+ok(fs.existsSync("README.md") && read("README.md").includes("node tools/build-analytics.mjs"), "README 构建说明");
+ok(read("index.html").includes("banner-chars") && read("index.html").includes("images/characters/kaho.png") && read("index.html").includes("banner-music") && read("index.html").includes("images/music/LACM-24468.jpg"), "首页栏目卡片使用本地图片拼图");
+ok(!read("index.html").includes("banner-sleez"), "旧纯色卡片头图已移除");
+ok((read("index.html").match(/class="face t-/g) || []).length === 11 && !read("index.html").includes("images/characters/sachi.png"), "角色卡展示 11 位（不含沙知）");
+ok(read("index.html").includes('class="cover-grid"') && (read("index.html").match(/images\/music\/LACM-/g) || []).length >= 3, "音乐卡为封面网格布局");
+ok(read("css/style.css").includes(".face-grid") && read("css/style.css").includes(".cover-grid"), "卡片网格样式存在");
+ok(["sleez","doll","mira","edel"].every(n => fs.existsSync("images/teams/" + n + ".png")), "四队 logo 文件存在");
+ok((read("index.html").match(/class="team-logo"/g) || []).length === 4, "首页四队卡片接入 logo");
+ok(mainJs.includes("team-logo-sm") && mainJs.includes("images/teams/"), "音乐页小队分组接入 logo");
+ok(read("css/style.css").includes(".team-logo-sm"), "小队 logo 样式存在");
+ok(/\.cat-head\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/.test(read("css/style.css")), "音乐分类标题独占整行");
+
+console.log(fail ? "\nFEATURES 失败 " + fail + " 项" : "\nFEATURES-OK");
+process.exit(fail ? 1 : 0);

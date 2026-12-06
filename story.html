@@ -5,7 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>剧情时间线 | 蓮ノ空モール</title>
   <meta name="description" content="《Link! Like! Love Live!》活動記録全 46 篇剧情时间线：103期18章、104期13章、105期12章与特别篇。">
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+  <meta name="theme-color" content="#3d7fa6">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="蓮ノ空モール">
+  <meta property="og:title" content="剧情时间线 | 蓮ノ空モール">
+  <meta property="og:description" content="《Link! Like! Love Live!》活動記録全 46 篇剧情时间线：103期18章、104期13章、105期12章与特别篇。">
+  <meta property="og:image" content="images/banner-1.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/features.css">
 </head>
 <body>
 
@@ -22,7 +31,12 @@
           <li><a href="characters.html">角色介绍</a></li>
           <li><a href="story.html" class="active">剧情时间线</a></li>
           <li><a href="music.html">音乐作品</a></li>
+          <li><a href="visualization.html">数据</a></li>
         </ul>
+        <button class="search-trigger" type="button" data-search-open aria-label="全站搜索（Ctrl+K）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <span class="search-label">搜索</span><kbd>Ctrl K</kbd>
+        </button>
       </nav>
     </div>
   </header>
@@ -31,8 +45,7 @@
     <section class="page-hero">
       <h1>剧情时间线</h1>
       <div class="hero-en">Story Timeline</div>
-      <p class="desc">活動記録全 46 篇 · 398 分节 · 54,466 台词行。
-        <br>从 2023 年春天开服，到 2026 年樱花下的告别与新的约定。</p>
+      <p class="desc">活動記録全 46 篇 · 398 分节 · 54,481 台词行。从 2023 年春天开服，到 2026 年樱花下的告别与新的约定。</p>
     </section>
 
     <section class="section">
@@ -59,7 +72,9 @@
         <nav class="footer-links" aria-label="页脚导航">
           <a href="index.html">首页</a>
           <a href="characters.html">角色</a>
+          <a href="story.html">剧情</a>
           <a href="music.html">音乐</a>
+          <a href="visualization.html">数据</a>
         </nav>
       </div>
       <div class="footer-copy">前端开发高阶 课程作业 | 2026.11</div>
@@ -116,6 +131,8 @@
 {"id":"200002","era":"特别篇","titleJa":"『Be Cera-fish』","titleZh":"セラス鱼","date":"2026-06-01","sections":3,"words":7832}
 ]
   </script>
+  <script src="js/search-index.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/features.js"></script>
 </body>
 </html>

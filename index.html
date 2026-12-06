@@ -5,7 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>蓮ノ空モール | Hasunosora's Mall</title>
   <meta name="description" content="《Link! Like! Love Live!》蓮ノ空女学院スクールアイドルクラブ 主题介绍站：学院、角色、剧情与音乐。">
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+  <meta name="theme-color" content="#3d7fa6">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="蓮ノ空モール">
+  <meta property="og:title" content="蓮ノ空モール | Hasunosora's Mall">
+  <meta property="og:description" content="《Link! Like! Love Live!》蓮ノ空女学院スクールアイドルクラブ 主题介绍站：学院、角色、剧情与音乐。">
+  <meta property="og:image" content="images/banner-1.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/features.css">
 </head>
 <body>
 
@@ -23,14 +32,19 @@
           <li><a href="characters.html">角色介绍</a></li>
           <li><a href="story.html">剧情时间线</a></li>
           <li><a href="music.html">音乐作品</a></li>
+          <li><a href="visualization.html">数据</a></li>
         </ul>
+        <button class="search-trigger" type="button" data-search-open aria-label="全站搜索（Ctrl+K）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <span class="search-label">搜索</span><kbd>Ctrl K</kbd>
+        </button>
       </nav>
     </div>
   </header>
 
   <main>
     <!-- 轮播 Banner -->
-    <section class="carousel" data-carousel aria-roledescription="carousel" aria-label="学院风光轮播">
+    <section class="carousel" id="home" data-toc="首页" data-carousel aria-roledescription="carousel" aria-label="学院风光轮播">
       <div class="carousel-track">
         <div class="carousel-slide slide-1">
           <span class="slide-bg"><img src="images/banner-1.jpg" alt="蓮ノ空女学院正门与樱花並木" loading="eager" decoding="async"></span>
@@ -63,7 +77,7 @@
     </section>
 
     <!-- 学院简介 -->
-    <section class="section">
+    <section class="section" id="sec-about" data-toc="关于蓮之空">
       <div class="container">
         <h2 class="section-title reveal">关于蓮之空<small>About Hasunosora</small></h2>
         <div class="section-divider"></div>
@@ -91,13 +105,27 @@
     </section>
 
     <!-- 栏目入口 -->
-    <section class="section alt">
+    <section class="section alt" id="sec-explore" data-toc="探索学园">
       <div class="container">
         <h2 class="section-title reveal">探索学园<small>Explore</small></h2>
         <div class="section-divider"></div>
         <div class="entrance-grid">
           <a class="entrance-card reveal" href="characters.html">
-            <div class="card-banner banner-sleez"></div>
+            <div class="card-banner banner-chars" aria-hidden="true">
+              <div class="face-grid">
+                <span class="face t-sleez"><img src="images/characters/kaho.png" alt="" loading="lazy" decoding="async"></span>
+                <span class="face t-doll"><img src="images/characters/sayaka.png" alt="" loading="lazy" decoding="async"></span>
+                <span class="face t-sleez"><img src="images/characters/kozue.png" alt="" loading="lazy" decoding="async"></span>
+                <span class="face t-doll"><img src="images/characters/tsuzuri.png" alt="" loading="lazy" decoding="async"></span>
+                <span class="face t-mira"><img src="images/characters/rurino.png" alt="" loading="lazy" decoding="async"></span>
+                <span class="face t-mira"><img src="images/characters/megumi.png" alt="" loading="lazy" decoding="async"></span>
+                <span class="face t-sleez"><img src="images/characters/ginko.png" alt="" loading="lazy" decoding="async"></span>
+                <span class="face t-doll"><img src="images/characters/kosuzu.png" alt="" loading="lazy" decoding="async"></span>
+                <span class="face t-mira"><img src="images/characters/hime.png" alt="" loading="lazy" decoding="async"></span>
+                <span class="face t-edel"><img src="images/characters/seras.png" alt="" loading="lazy" decoding="async"></span>
+                <span class="face t-edel"><img src="images/characters/izumi.png" alt="" loading="lazy" decoding="async"></span>
+              </div>
+            </div>
             <div class="card-body">
               <span class="en">Characters</span>
               <h3>角色介绍</h3>
@@ -106,7 +134,7 @@
             </div>
           </a>
           <a class="entrance-card reveal" href="story.html">
-            <div class="card-banner banner-story"></div>
+            <div class="card-banner banner-story" aria-hidden="true"></div>
             <div class="card-body">
               <span class="en">Story</span>
               <h3>剧情时间线</h3>
@@ -115,7 +143,16 @@
             </div>
           </a>
           <a class="entrance-card reveal" href="music.html">
-            <div class="card-banner banner-music"></div>
+            <div class="card-banner banner-music" aria-hidden="true">
+              <div class="cover-grid">
+                <img src="images/music/LACM-24468.jpg" alt="" loading="lazy" decoding="async">
+                <img src="images/music/LACM-24527.jpg" alt="" loading="lazy" decoding="async">
+                <img src="images/music/LACM-24571.jpg" alt="" loading="lazy" decoding="async">
+                <img src="images/music/LACA-25045.jpg" alt="" loading="lazy" decoding="async">
+                <img src="images/music/LACA-25071.jpg" alt="" loading="lazy" decoding="async">
+                <img src="images/music/LACA-25089.jpg" alt="" loading="lazy" decoding="async">
+              </div>
+            </div>
             <div class="card-body">
               <span class="en">Music</span>
               <h3>音乐作品</h3>
@@ -128,27 +165,31 @@
     </section>
 
     <!-- 小队一览 -->
-    <section class="section">
+    <section class="section" id="sec-units" data-toc="四支小队">
       <div class="container">
         <h2 class="section-title reveal">四支小队<small>Units</small></h2>
         <div class="section-divider"></div>
         <div class="team-strip">
           <a class="team-chip t-sleez reveal" href="music.html#team-sleez">
+            <span class="team-logo-wrap"><img class="team-logo" src="images/teams/sleez.png" alt="" loading="lazy" decoding="async"></span>
             <h4>スリーズブーケ</h4>
             <p>花帆 × 梢 × 吟子。以「花咲く」为信念的正统派，舞台热情满溢。</p>
             <span class="team-go">查看小队单曲 →</span>
           </a>
           <a class="team-chip t-doll reveal" href="music.html#team-doll">
+            <span class="team-logo-wrap"><img class="team-logo" src="images/teams/doll.png" alt="" loading="lazy" decoding="async"></span>
             <h4>DOLLCHESTRA</h4>
             <p>さやか × 綴理 × 小鈴。酷帅与实验性并存，打破人偶之名的定义。</p>
             <span class="team-go">查看小队单曲 →</span>
           </a>
           <a class="team-chip t-mira reveal" href="music.html#team-mira">
+            <span class="team-logo-wrap"><img class="team-logo" src="images/teams/mira.png" alt="" loading="lazy" decoding="async"></span>
             <h4>みらくらぱーく！</h4>
             <p>瑠璃乃 × 慈 × 姫芽。快乐至上的奇迹派对，把笑容传染给每个人。</p>
             <span class="team-go">查看小队单曲 →</span>
           </a>
           <a class="team-chip t-edel reveal" href="music.html#team-edel">
+            <span class="team-logo-wrap"><img class="team-logo" src="images/teams/edel.png" alt="" loading="lazy" decoding="async"></span>
             <h4>Edel Note</h4>
             <p>泉 × セラス。105 期加入俱乐部的第四小队，清澈而坚定的高音。</p>
             <span class="team-go">查看小队单曲 →</span>
@@ -166,16 +207,19 @@
           <p class="footer-note">本站为前端课程上机作业，仅作学习展示用途，内容基于手游《Link! Like! Love Live!》公开活动记录内容整理。角色、商标及相关版权均归各自权利方所有。</p>
         </div>
         <nav class="footer-links" aria-label="页脚导航">
+          <a href="index.html">首页</a>
           <a href="characters.html">角色</a>
           <a href="story.html">剧情</a>
           <a href="music.html">音乐</a>
-          <a href="index.html#top">回到顶部</a>
+          <a href="visualization.html">数据</a>
         </nav>
       </div>
       <div class="footer-copy">前端开发高阶 课程作业 | 2026.11</div>
     </div>
   </footer>
 
+  <script src="js/search-index.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/features.js"></script>
 </body>
 </html>

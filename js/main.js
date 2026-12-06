@@ -41,6 +41,22 @@
     return ' style="color:' + inkOn(c.color) + ';text-shadow:0 4px 14px rgba(55,71,79,.25)"';
   }
 
+  function setPageMeta(title, desc) {
+    document.title = title;
+    var ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute("content", title);
+    if (desc) {
+      var ogDesc = document.querySelector('meta[property="og:description"]');
+      if (ogDesc) ogDesc.setAttribute("content", desc);
+      var metaDesc = document.querySelector('meta[name="description"]');
+      if (metaDesc) metaDesc.setAttribute("content", desc);
+    }
+  }
+
+  function focusablesIn(root) {
+    return root.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+  }
+
   /* ---------- 移动端导航 ---------- */
   function initNav() {
     var toggle = document.querySelector(".nav-toggle");
@@ -199,26 +215,50 @@
       );
     }
 
+    var BASE_TITLE = "角色介绍 | 蓮ノ空モール";
+    var BASE_DESC = "蓮ノ空女学院スクールアイドルクラブ 101–105 期角色图鉴：小队、性格、代表台词与角色弧线。";
+    var currentTeam = "all";
+    var openId = null;
+    var lastFocus = null;
+
+    function readParam(name) {
+      var m = new RegExp("[?&]" + name + "=([^&]*)").exec(location.search || "");
+      return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : null;
+    }
+    function syncUrl(push) {
+      if (!window.history || !history.pushState) return;
+      var params = [];
+      if (currentTeam !== "all") params.push("team=" + encodeURIComponent(currentTeam));
+      if (openId) params.push("open=" + encodeURIComponent(openId));
+      var url = location.pathname + (params.length ? "?" + params.join("&") : "") + (location.hash || "");
+      if (push && url === location.href) return;
+      try { (push ? history.pushState : history.replaceState).call(history, null, "", url); } catch (err) { /* file:// */ }
+    }
+
     function render(list) {
       grid.innerHTML = list.map(cardHTML).join("");
       initReveal();
     }
-    render(data);
 
-    /* 小队筛选 */
     var bar = document.querySelector("[data-team-filter]");
+    var barButtons = bar ? bar.querySelectorAll("button") : [];
+    function applyTeam(team, sync) {
+      if (["all", "スリーズブーケ", "DOLLCHESTRA", "みらくらぱーく！", "Edel Note", "other"].indexOf(team) < 0) team = "all";
+      currentTeam = team;
+      for (var k = 0; k < barButtons.length; k++) {
+        barButtons[k].classList.toggle("active", barButtons[k].getAttribute("data-team") === team);
+      }
+      var list;
+      if (team === "all") list = data;
+      else if (team === "other") list = data.filter(function (c) { return teamKey(c.team) === "gen"; });
+      else list = data.filter(function (c) { return c.team === team; });
+      render(list);
+      if (sync) syncUrl(true);
+    }
     if (bar) {
-      var buttons = bar.querySelectorAll("button");
-      for (var i = 0; i < buttons.length; i++) {
-        buttons[i].addEventListener("click", function () {
-          for (var k = 0; k < buttons.length; k++) buttons[k].classList.remove("active");
-          this.classList.add("active");
-          var team = this.getAttribute("data-team");
-          var list;
-          if (team === "all") list = data;
-          else if (team === "other") list = data.filter(function (c) { return teamKey(c.team) === "gen"; });
-          else list = data.filter(function (c) { return c.team === team; });
-          render(list);
+      for (var i = 0; i < barButtons.length; i++) {
+        barButtons[i].addEventListener("click", function () {
+          applyTeam(this.getAttribute("data-team"), true);
         });
       }
     }
@@ -227,7 +267,7 @@
     var modal = document.getElementById("character-modal");
     var panel = modal.querySelector(".modal-panel");
 
-    function openModal(c) {
+    function openModal(c, quiet) {
       var tk = teamKey(c.team);
       var hasColor = HEX6.test(c.color || "");
       panel.style.setProperty("--char-color", hasColor ? c.color : "");
@@ -259,14 +299,30 @@
           (c.notable ? "<h4>更多信息</h4><p>" + esc(c.notable) + "</p>" : "") +
           (quotes ? "<h4>代表台词</h4>" + quotes : "") +
         "</div>";
+      openId = c.id;
+      lastFocus = grid.querySelector('.character-card[data-id="' + c.id + '"]') || document.activeElement;
+      modal.setAttribute("aria-label", (c.nameJa || c.name) + " 角色详情");
+      setPageMeta((c.nameJa || c.name) + " | 角色介绍 | 蓮ノ空モール", (c.tagline || "") + "｜" + c.team + " · " + c.generation);
       modal.hidden = false;
       document.body.style.overflow = "hidden";
-      panel.querySelector(".modal-close").addEventListener("click", closeModal);
+      var closeBtn = panel.querySelector(".modal-close");
+      closeBtn.addEventListener("click", function () { closeModal(); });
+      setTimeout(function () { closeBtn.focus(); }, 20);
+      if (!quiet) syncUrl(true);
     }
 
-    function closeModal() {
+    function closeModal(quiet) {
+      if (modal.hidden) return;
       modal.hidden = true;
       document.body.style.overflow = "";
+      modal.setAttribute("aria-label", "角色详情");
+      openId = null;
+      setPageMeta(BASE_TITLE, BASE_DESC);
+      if (!quiet) syncUrl(true);
+      if (lastFocus && lastFocus.focus) {
+        try { lastFocus.focus(); } catch (err) { /* ignore */ }
+      }
+      lastFocus = null;
     }
 
     grid.addEventListener("click", function (e) {
@@ -275,10 +331,32 @@
       var c = data.find(function (x) { return x.id === card.getAttribute("data-id"); });
       if (c) openModal(c);
     });
-    modal.querySelector(".modal-backdrop").addEventListener("click", closeModal);
+    modal.querySelector(".modal-backdrop").addEventListener("click", function () { closeModal(); });
+    modal.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab" || modal.hidden) return;
+      var list = focusablesIn(panel);
+      if (!list.length) return;
+      var first = list[0], last = list[list.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && !modal.hidden) closeModal();
     });
+
+    applyTeam(readParam("team") || "all", false);
+
+    function applyFromUrl() {
+      applyTeam(readParam("team") || "all", false);
+      var id = readParam("open");
+      var c = id ? data.find(function (x) { return x.id === id; }) : null;
+      if (c) { if (openId !== c.id) openModal(c, true); }
+      else if (!modal.hidden) closeModal(true);
+    }
+    window.addEventListener("popstate", applyFromUrl);
+    var initialOpen = readParam("open");
+    var initialChar = initialOpen ? data.find(function (x) { return x.id === initialOpen; }) : null;
+    if (initialChar) openModal(initialChar, true);
   }
 
   /* ---------- 音乐页 ---------- */
@@ -348,14 +426,16 @@
 
     // 小队单曲按四队分节，每节带 id 供首页小队卡片直达（music.html#team-sleez 等）
     var TEAM_ORDER = ["スリーズブーケ", "DOLLCHESTRA", "みらくらぱーく！", "Edel Note"];
-    function teamGroupsHTML(list) {
+    function teamGroupsHTML(list, withToc) {
       var html = "";
       for (var i = 0; i < TEAM_ORDER.length; i++) {
         var t = TEAM_ORDER[i], k = teamKey(t);
         var sub = list.filter(function (s) { return s.teams.length === 1 && s.teams[0] === t; });
         html +=
-          '<div class="team-sub" id="team-' + k + '">' +
-            '<div class="team-sub-head">' + teamChip(t) +
+          '<div class="team-sub" id="team-' + k + '"' +
+            (withToc && sub.length ? ' data-toc="' + esc(t) + '"' : "") + ">" +
+            '<div class="team-sub-head">' +
+              '<img class="team-logo-sm team-logo-' + k + '" src="images/teams/' + k + '.png" alt="' + esc(t) + '" loading="lazy" decoding="async">' +
               '<span class="cat-desc">' + sub.length + " 张正式小队单曲</span></div>" +
             sub.map(cardHTML).join("") +
           "</div>";
@@ -373,7 +453,8 @@
           var sub = list.filter(function (s) { return s.cat === name; });
           var body = name === "小队单曲" ? teamGroupsHTML(sub) : sub.map(cardHTML).join("");
           html +=
-            '<div class="cat-block">' +
+            '<div class="cat-block" id="cat-' + c + '"' +
+              (sub.length ? ' data-toc="' + esc(name) + '"' : "") + ">" +
               '<div class="cat-head"><h2>' + esc(name) + "</h2>" +
               "<span class=\"cat-desc\">" + esc(CAT_DESC[name] || "") + "</span></div>" +
               body +
@@ -381,26 +462,47 @@
         }
         grid.innerHTML = html;
       } else if (cat === "小队单曲") {
-        grid.innerHTML = teamGroupsHTML(list);
+        grid.innerHTML = teamGroupsHTML(list, true);
       } else {
         grid.innerHTML = list.map(cardHTML).join("");
       }
       initReveal();
+      window.dispatchEvent(new Event("site:toc"));
     }
 
-    renderCat("all");
+    function readParam(name) {
+      var m = new RegExp("[?&]" + name + "=([^&]*)").exec(location.search || "");
+      return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : null;
+    }
+    function syncUrl(push) {
+      if (!window.history || !history.pushState) return;
+      var qs = currentCat === "all" ? "" : "?cat=" + encodeURIComponent(currentCat);
+      var url = location.pathname + qs + (location.hash || "");
+      if (push && url === location.href) return;
+      try { (push ? history.pushState : history.replaceState).call(history, null, "", url); } catch (err) { /* file:// */ }
+    }
 
     var bar = document.querySelector("[data-cat-filter]");
+    var barButtons = bar ? bar.querySelectorAll("button") : [];
+    var currentCat = "all";
+    function setCat(cat, sync) {
+      if (cat !== "all" && CAT_ORDER.indexOf(cat) < 0) cat = "all";
+      currentCat = cat;
+      for (var k = 0; k < barButtons.length; k++) {
+        barButtons[k].classList.toggle("active", barButtons[k].getAttribute("data-cat") === cat);
+      }
+      renderCat(cat);
+      if (sync) syncUrl(true);
+    }
     if (bar) {
-      var buttons = bar.querySelectorAll("button");
-      for (var i = 0; i < buttons.length; i++) {
-        buttons[i].addEventListener("click", function () {
-          for (var k = 0; k < buttons.length; k++) buttons[k].classList.remove("active");
-          this.classList.add("active");
-          renderCat(this.getAttribute("data-cat"));
+      for (var i = 0; i < barButtons.length; i++) {
+        barButtons[i].addEventListener("click", function () {
+          setCat(this.getAttribute("data-cat"), true);
         });
       }
     }
+    setCat(readParam("cat") || "all", false);
+    window.addEventListener("popstate", function () { setCat(readParam("cat") || "all", false); });
 
     // 首页小队卡片跳转：#team-<key> → 切到「小队单曲」标签并滚到对应小节
     var hashMatch = /^#team-(sleez|doll|mira|edel)$/.exec(location.hash || "");
@@ -458,25 +560,48 @@
       eras.forEach(function (era) {
         if (filter !== "all" && filter !== era) return;
         var eraClass = era.indexOf("特别") !== -1 ? " era-special" : "";
-        html += '<div class="tl-era reveal' + eraClass + '">' + esc(era) + "</div>";
+        html += '<div class="tl-era reveal' + eraClass + '" id="era-' + eras.indexOf(era) +
+          '" data-toc="' + esc(era) + '">' + esc(era) + "</div>";
         html += entries.filter(function (it) { return it.era === era; }).map(itemHTML).join("");
       });
       root.innerHTML = html;
       initReveal();
+      window.dispatchEvent(new Event("site:toc"));
     }
-    render("all");
+
+    function readParam(name) {
+      var m = new RegExp("[?&]" + name + "=([^&]*)").exec(location.search || "");
+      return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : null;
+    }
+    function syncUrl(push) {
+      if (!window.history || !history.pushState) return;
+      var qs = currentEra === "all" ? "" : "?era=" + encodeURIComponent(currentEra);
+      var url = location.pathname + qs + (location.hash || "");
+      if (push && url === location.href) return;
+      try { (push ? history.pushState : history.replaceState).call(history, null, "", url); } catch (err) { /* file:// */ }
+    }
 
     var bar = document.querySelector("[data-era-filter]");
+    var barButtons = bar ? bar.querySelectorAll("button") : [];
+    var currentEra = "all";
+    function setEra(era, sync) {
+      if (era !== "all" && eras.indexOf(era) < 0) era = "all";
+      currentEra = era;
+      for (var k = 0; k < barButtons.length; k++) {
+        barButtons[k].classList.toggle("active", barButtons[k].getAttribute("data-era") === era);
+      }
+      render(era);
+      if (sync) syncUrl(true);
+    }
     if (bar) {
-      var buttons = bar.querySelectorAll("button");
-      for (var i = 0; i < buttons.length; i++) {
-        buttons[i].addEventListener("click", function () {
-          for (var k = 0; k < buttons.length; k++) buttons[k].classList.remove("active");
-          this.classList.add("active");
-          render(this.getAttribute("data-era"));
+      for (var i = 0; i < barButtons.length; i++) {
+        barButtons[i].addEventListener("click", function () {
+          setEra(this.getAttribute("data-era"), true);
         });
       }
     }
+    setEra(readParam("era") || "all", false);
+    window.addEventListener("popstate", function () { setEra(readParam("era") || "all", false); });
   }
 
   /* ---------- 剧情详情子页（story-detail.html） ---------- */
@@ -556,9 +681,192 @@
         return '<a class="sd-chip" href="#part-' + i + '" data-part="' + i + '">' + esc(pt.label) + "</a>";
       }).join("");
 
-      var noteHtml = p.note.map(function (sec) {
-        return '<div class="sd-sec"><h3>' + esc(sec.h) + "</h3>" +
-          sec.ps.map(function (pp) { return "<p>" + esc(pp) + "</p>"; }).join("") + "</div>";
+      var partIdx = {};
+      p.parts.forEach(function (pt, i) { partIdx[pt.label] = i; });
+
+      function actorPill(name) {
+        var c = SPEAKER_COLOR[name] || "";
+        return '<span class="sd-actor"' + (c ? ' style="background:' + c + ";color:" + inkOn(c) + '"' : "") +
+          ">" + esc(name) + "</span>";
+      }
+      function refHtml(r) {
+        if (!r || !r.ref) return "";
+        var pi = r.part != null ? partIdx[r.part] : null;
+        if (pi != null) {
+          return '<button type="button" class="sd-ref sd-ref-btn" data-part="' + pi +
+            '" title="在全文剧本中定位到 ' + esc(r.part) + '">' + esc(r.ref) + "</button>";
+        }
+        return '<span class="sd-ref">' + esc(r.ref) + "</span>";
+      }
+      function filterBar(values) {
+        return '<div class="sd-filter">' +
+          '<button type="button" class="active" data-filter="all">全部</button>' +
+          values.map(function (v) {
+            return '<button type="button" data-filter="' + esc(v) + '">' + esc(v) + "</button>";
+          }).join("") + "</div>";
+      }
+      function fullBlock(sec) {
+        if (!sec.full || !sec.full.length) return "";
+        return '<details class="sd-expand sd-full"><summary>完整分析原文</summary>' +
+          sec.full.map(function (pp) { return "<p>" + richText(pp) + "</p>"; }).join("") + "</details>";
+      }
+      function richText(s) {
+        var str = String(s == null ? "" : s);
+        var out = "", last = 0, m;
+        var re = /（[^（）]*）|\([^()]*\)/g;
+        while ((m = re.exec(str))) {
+          out += esc(str.slice(last, m.index));
+          out += '<span class="sd-aside">' + esc(m[0]) + "</span>";
+          last = m.index + m[0].length;
+        }
+        out += esc(str.slice(last));
+        return out;
+      }
+
+      var secOpen = function (sec, i) {
+        return '<div class="sd-sec" id="sd-sec-' + i + '" data-toc="' + esc(sec.h) + '">';
+      };
+
+      var noteHtml = p.note.map(function (sec, i) {
+        if (sec.scenes && sec.scenes.length) {
+          return secOpen(sec, i) + "<h3>" + esc(sec.h) + "</h3>" +
+            '<ol class="sd-scenes">' + sec.scenes.map(function (sc) {
+              var pi = partIdx[sc.part];
+              var label = sc.label || sc.part;
+              var refs = (sc.refs || []).length
+                ? '<span class="sd-ref">' + sc.refs.map(esc).join(" · ") + "</span>" : "";
+              var body = sc.points && sc.points.length
+                ? '<span class="sd-points sd-points-inline">' + sc.points.map(function (p) {
+                    return '<span class="sd-point">' + richText(p) + "</span>";
+                  }).join("") + "</span>"
+                : '<span class="sd-scene-text">' + richText(sc.text) + "</span>";
+              return "<li><button type=\"button\" class=\"sd-scene\"" +
+                (pi == null ? "" : ' data-part="' + pi + '"') +
+                ' title="展开全文剧本并定位到 ' + esc(sc.part) + '">' +
+                '<span class="sd-scene-part">' + esc(label) + "</span>" +
+                '<span class="sd-scene-body">' + body + refs + "</span>" +
+                "</button></li>";
+            }).join("") + "</ol>" + fullBlock(sec) + "</div>";
+        }
+        if (sec.quotes && sec.quotes.length) {
+          return secOpen(sec, i) + "<h3>" + esc(sec.h) + "</h3>" +
+            '<ul class="sd-quotes">' + sec.quotes.map(function (q) {
+              return '<li class="sd-quote">' +
+                '<div class="sd-quote-zh">' + esc(q.zh) + "</div>" +
+                '<div class="sd-quote-ja" lang="ja">' + esc(q.ja) + "</div>" +
+                '<div class="sd-quote-meta">' +
+                  '<span class="sd-quote-spk" style="background:' + (SPEAKER_COLOR[q.speaker] || "") +
+                    ";color:" + inkOn(SPEAKER_COLOR[q.speaker] || "#607d8b") + '">' + esc(q.speaker) + "</span>" +
+                  '<span class="sd-quote-part">' + esc(q.part) + "</span>" +
+                  refHtml(q) +
+                "</div></li>";
+            }).join("") + "</ul>" + fullBlock(sec) + "</div>";
+        }
+        if (sec.relations && sec.relations.length) {
+          var people = [];
+          sec.relations.forEach(function (r) {
+            [r.from, r.to].forEach(function (nm) { if (people.indexOf(nm) < 0) people.push(nm); });
+          });
+          return secOpen(sec, i) + "<h3>" + esc(sec.h) + "</h3>" +
+            filterBar(people) +
+            '<ul class="sd-relations">' + sec.relations.map(function (r) {
+              var chain = actorPill(r.from) + '<span class="sd-arrow">→</span>' +
+                r.stages.map(function (st) {
+                  return '<span class="sd-stage">' + esc(st.label) + refHtml(st) +
+                    '</span><span class="sd-arrow">→</span>';
+                }).join("") + actorPill(r.to);
+              var note = "";
+              if (r.notePoints || r.note) {
+                var nb = r.notePoints
+                  ? '<ul class="sd-points">' + r.notePoints.map(function (p) {
+                      return "<li>" + richText(p) + "</li>";
+                    }).join("") + "</ul>"
+                  : "<p>" + richText(r.note) + "</p>";
+                var nrefs = (r.noteRefs || []).map(refHtml).join("");
+                note = '<details class="sd-expand"><summary>关系注记</summary>' + nb +
+                  (nrefs ? '<p class="sd-note-refs">' + nrefs + "</p>" : "") + "</details>";
+              }
+              return '<li class="sd-relation" data-tags="' + esc(r.from + " " + r.to) + '">' +
+                '<div class="sd-chain">' + chain + "</div>" + note + "</li>";
+            }).join("") + "</ul>" + fullBlock(sec) + "</div>";
+        }
+        if (sec.traits && sec.traits.length) {
+          return secOpen(sec, i) + "<h3>" + esc(sec.h) + "</h3>" +
+            filterBar(sec.traits.map(function (t) { return t.name; })) +
+            '<ul class="sd-traits">' + sec.traits.map(function (t) {
+              var cell = function (label, key, ptsKey) {
+                var body = t[ptsKey]
+                  ? '<ul class="sd-points">' + t[ptsKey].map(function (p) {
+                      return "<li>" + richText(p) + "</li>";
+                    }).join("") + "</ul>"
+                  : "<p>" + richText(t[key] || "") + "</p>";
+                return '<div class="sd-trait-col"><div class="sd-trait-label">' + label + "</div>" + body + "</div>";
+              };
+              return '<li class="sd-trait" data-tags="' + esc(t.name) + '">' +
+                '<div class="sd-trait-head">' + actorPill(t.name) + "</div>" +
+                '<div class="sd-trait-cols">' + cell("性格底色", "from", "fromPoints") +
+                  cell("本话变化", "to", "toPoints") + "</div>" +
+                '<div class="sd-trait-refs">出处 ' +
+                  (t.refs || []).map(refHtml).join('<span class="sd-ref-sep"> · </span>') + "</div>" +
+              "</li>";
+            }).join("") + "</ul>" + fullBlock(sec) + "</div>";
+        }
+        if (sec.motifs && sec.motifs.length) {
+          return secOpen(sec, i) + "<h3>" + esc(sec.h) + "</h3>" +
+            filterBar(sec.motifs.map(function (m) { return m.name; })) +
+            '<ul class="sd-motifs">' + sec.motifs.map(function (m) {
+              return '<li class="sd-motif" data-tags="' + esc(m.name) + '">' +
+                '<div class="sd-motif-name">' + esc(m.name) + "</div>" +
+                '<div class="sd-chain">' + m.chain.map(function (nd) {
+                  return '<span class="sd-stage">' + esc(nd.label) + refHtml(nd) + "</span>";
+                }).join('<span class="sd-arrow">→</span>') + "</div>" +
+                (m.notePoints || m.note
+                  ? '<details class="sd-expand"><summary>伏笔说明</summary>' +
+                    (m.notePoints
+                      ? '<ul class="sd-points">' + m.notePoints.map(function (p) {
+                          return "<li>" + richText(p) + "</li>";
+                        }).join("") + "</ul>"
+                      : "<p>" + richText(m.note) + "</p>") + "</details>"
+                  : "") +
+              "</li>";
+            }).join("") + "</ul>" + fullBlock(sec) + "</div>";
+        }
+        if (sec.links) {
+          var L = sec.links;
+          var linkCard = function (dir, cls, item) {
+            if (!item) return "";
+            return '<a class="sd-link-card ' + cls + '" href="story-detail.html?id=' + esc(item.id) +
+              '" data-goto="' + esc(item.id) + '">' +
+              '<span class="sd-link-dir">' + dir + "</span>" +
+              '<span class="sd-link-id">' + esc(item.id) + "</span>" +
+              '<span class="sd-link-title">' + esc(item.titleZh) + "</span>" +
+              '<span class="sd-link-ja">' + esc(item.titleJa) + "</span></a>";
+          };
+          var linkNote = function (label, text, points) {
+            if (points && points.length) {
+              return '<div class="sd-link-note"><strong>' + label + "</strong>" +
+                '<ul class="sd-points">' + points.map(function (p) {
+                  return "<li>" + richText(p) + "</li>";
+                }).join("") + "</ul></div>";
+            }
+            if (!text) return "";
+            var t = text.indexOf(label) === 0 ? text.slice(label.length).replace(/^[\s：:]+/, "") : text;
+            return "<p><strong>" + label + "</strong>" + richText(t) + "</p>";
+          };
+          return secOpen(sec, i) + "<h3>" + esc(sec.h) + "</h3>" +
+            '<div class="sd-links">' + linkCard("← 上一话", "prev", L.prev) +
+              linkCard("下一话 →", "next", L.next) + "</div>" +
+            '<div class="sd-link-notes">' + linkNote("上承", L.up, L.upPoints) +
+              linkNote("下启", L.down, L.downPoints) + "</div>" +
+            fullBlock(sec) + "</div>";
+        }
+        var fallbackBody = sec.points && sec.points.length
+          ? '<ul class="sd-points">' + sec.points.map(function (pp) {
+              return "<li>" + richText(pp) + "</li>";
+            }).join("") + "</ul>"
+          : (sec.ps || []).map(function (pp) { return "<p>" + richText(pp) + "</p>"; }).join("");
+        return secOpen(sec, i) + "<h3>" + esc(sec.h) + "</h3>" +
+          fallbackBody + fullBlock(sec) + "</div>";
       }).join("");
 
       var partsHtml = p.parts.map(function (pt, i) {
@@ -591,7 +899,7 @@
           '<h2 class="sd-block-title">分话精读<span class="sd-block-sub">译本正文见下方展开</span></h2>' +
           noteHtml +
         "</section>" +
-        '<section class="sd-script">' +
+        '<section class="sd-script" id="sd-script" data-toc="中文译本全文">' +
           '<div class="sd-script-bar">' +
             '<h2 class="sd-block-title">中文译本全文</h2>' +
             '<button class="sd-toggle" id="sd-toggle" type="button">展开全文剧本（' + p.lineCount + " 行）</button>" +
@@ -603,6 +911,9 @@
           (prev ? '<a href="#" data-goto="' + prev + '">← 上一话 ' + prev + "</a>" : "<span></span>") +
           (next ? '<a href="#" data-goto="' + next + '">下一话 ' + next + " →</a>" : "<span></span>") +
         "</nav>";
+
+      setPageMeta(p.titleZh + " | 蓮ノ空モール",
+        "No." + p.id + " · " + p.titleJa + "｜" + p.lineCount + " 句台词，含分话精读与中文译本全文。");
 
       var body = document.getElementById("sd-script-body");
       var chips = document.getElementById("sd-chips");
@@ -628,15 +939,70 @@
         var t = document.getElementById("part-" + a.getAttribute("data-part"));
         if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
       });
-      root.querySelector(".sd-pager").addEventListener("click", function (e) {
-        var a = e.target.closest("a[data-goto]");
-        if (!a) return;
-        e.preventDefault();
-        var target = a.getAttribute("data-goto");
+      var scenesEl = root.querySelector(".sd-scenes");
+      if (scenesEl) scenesEl.addEventListener("click", function (e) {
+        var btn = e.target.closest(".sd-scene");
+        if (!btn || !btn.getAttribute("data-part")) return;
+        openScript();
+        var t = document.getElementById("part-" + btn.getAttribute("data-part"));
+        if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      function goToStory(target) {
         // Chrome/Edge 在 file:// 下禁止 replaceState，地址更新失败也不应阻断翻页
         try { history.replaceState(null, "", "story-detail.html?id=" + target); } catch (err) { /* 忽略 */ }
         loadOther(target);
+      }
+
+      var pagerEl = root.querySelector(".sd-pager");
+      if (pagerEl) pagerEl.addEventListener("click", function (e) {
+        var a = e.target.closest("a[data-goto]");
+        if (!a) return;
+        e.preventDefault();
+        goToStory(a.getAttribute("data-goto"));
+        if (e.stopPropagation) e.stopPropagation();
       });
+
+      root.addEventListener("click", function (e) {
+        var f = e.target.closest(".sd-filter button");
+        if (f) {
+          var bar = f.parentNode;
+          var btns = bar.querySelectorAll("button");
+          for (var bi = 0; bi < btns.length; bi++) btns[bi].classList.toggle("active", btns[bi] === f);
+          var val = f.getAttribute("data-filter");
+          var items = f.closest(".sd-sec").querySelectorAll("[data-tags]");
+          for (var ii = 0; ii < items.length; ii++) {
+            items[ii].hidden = val !== "all" && items[ii].getAttribute("data-tags").split(" ").indexOf(val) < 0;
+          }
+          return;
+        }
+        var ref = e.target.closest(".sd-ref-btn");
+        if (ref) {
+          e.preventDefault();
+          openScript();
+          var pt = document.getElementById("part-" + ref.getAttribute("data-part"));
+          if (pt) pt.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+        var a = e.target.closest("a[data-goto]");
+        if (!a) return;
+        e.preventDefault();
+        goToStory(a.getAttribute("data-goto"));
+      });
+
+      var partMatch = /[?&]part=(\d+)/.exec(location.search || "") ||
+        /^#part-(\d+)$/.exec(location.hash || "");
+      if (partMatch) {
+        var partNo = parseInt(partMatch[1], 10);
+        if (partNo >= 0 && partNo < p.parts.length) {
+          openScript();
+          setTimeout(function () {
+            var partEl = document.getElementById("part-" + partNo);
+            if (partEl) partEl.scrollIntoView({ block: "start" });
+          }, 60);
+        }
+      }
+      window.dispatchEvent(new Event("site:toc"));
     }
 
     var sc = document.createElement("script");
@@ -682,12 +1048,13 @@
     var playable = [];
     for (i = 0; i < tracks.length; i++) if (audioFiles[i]) playable.push(i);
 
-    document.title = entry.titleJa + " | 蓮ノ空モール";
+    setPageMeta(entry.titleJa + " | 蓮ノ空モール",
+      (entry.titleZh ? entry.titleZh + "｜" : "") + entry.date + " 发售 · " + entry.cat + " · 全 " + tracks.length + " 曲");
     var tk = entry.teams.length === 1 ? teamKey(entry.teams[0]) : "gen";
 
     /* 当前曲信息面板（大封面 / 碟名 / 品番 / 演唱小队） */
     var panelHTML =
-      '<div class="md-panel reveal">' +
+      '<div class="md-panel reveal" id="md-info" data-toc="发行信息">' +
         '<div class="md-cover cover av-' + tk + '">' +
           '<span class="note">♪</span>' +
           coverImg(entry.id, entry.titleJa) +
@@ -705,7 +1072,7 @@
 
     /* 播放条 */
     var playerHTML = playable.length
-      ? '<div class="md-player">' +
+      ? '<div class="md-player" id="md-player" data-toc="播放器">' +
           '<div class="md-now">' +
             '<div class="md-now-t" id="md-now-t">点击下方列表或 ▶ 开始播放</div>' +
             '<div class="md-now-sub" id="md-now-sub"></div>' +
@@ -742,13 +1109,31 @@
       "</li>";
     }).join("");
 
+    var entryIdx = data.indexOf(entry);
+    var prevRel = entryIdx > 0 ? data[entryIdx - 1] : null;
+    var nextRel = entryIdx >= 0 && entryIdx < data.length - 1 ? data[entryIdx + 1] : null;
     root.innerHTML = back + panelHTML + playerHTML +
-      '<section class="md-list-sec">' +
+      '<section class="md-list-sec" id="md-tracks" data-toc="曲目列表">' +
         '<h2 class="sd-block-title">播放列表<span class="sd-block-sub">' +
           playable.length + " / " + tracks.length + " 曲有本地音频</span></h2>" +
         '<ol class="md-list" id="md-list">' + listHTML + "</ol>" +
-      "</section>";
+      "</section>" +
+      '<nav class="sd-pager md-pager">' +
+        (prevRel ? '<a href="music-detail.html?id=' + encodeURIComponent(prevRel.id) + '">← 上一张 · ' + esc(prevRel.titleJa) + "</a>" : "<span></span>") +
+        (nextRel ? '<a href="music-detail.html?id=' + encodeURIComponent(nextRel.id) + '">' + esc(nextRel.titleJa) + " · 下一张 →</a>" : "<span></span>") +
+      "</nav>";
     initReveal();
+
+    var rows = root.querySelectorAll(".md-track");
+    var trackMatch = /[?&]track=(\d+)/.exec(location.search || "");
+    if (trackMatch) {
+      var trackNo = parseInt(trackMatch[1], 10);
+      if (trackNo >= 0 && trackNo < rows.length) {
+        rows[trackNo].classList.add("md-track-hit");
+        if (rows[trackNo].scrollIntoView) rows[trackNo].scrollIntoView({ block: "center" });
+        setTimeout(function () { rows[trackNo].classList.remove("md-track-hit"); }, 3200);
+      }
+    }
 
     if (!playable.length) return;
 
@@ -772,7 +1157,6 @@
     var elDur = document.getElementById("md-dur");
     var elNowT = document.getElementById("md-now-t");
     var elNowSub = document.getElementById("md-now-sub");
-    var rows = root.querySelectorAll(".md-track");
 
     function load(n, autoplay) {
       if (n < 0 || !audioFiles[n]) return;
