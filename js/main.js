@@ -538,7 +538,7 @@
     function itemHTML(it) {
       var special = it.era.indexOf("特别") !== -1;
       return (
-        '<article class="tl-item reveal' + (special ? " tl-special" : "") + '">' +
+        '<article class="tl-item reveal' + (special ? " tl-special" : "") + '" data-era="' + esc(it.era) + '">' +
           '<a class="tl-card" href="story-detail.html' + (it.id ? "?id=" + esc(it.id) : "") + '">' +
             '<div class="tl-date">' + esc(it.date) + "</div>" +
             "<h3>" + esc(it.titleZh) + "</h3>" +

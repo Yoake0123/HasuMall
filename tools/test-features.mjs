@@ -139,6 +139,40 @@ for (const page of allPages) {
 }
 ok(!/<p class="desc">[\s\S]{0,120}<br>/.test(read("characters.html") + read("story.html") + read("music.html")), "首屏文案无硬换行");
 ok(read("css/style.css").includes("text-wrap: balance"), "首屏文案宽度自适应");
+{
+  // 2026-12 视觉改版：官网向设计语言全站接入
+  const pages7 = ["index.html", "characters.html", "story.html", "story-detail.html", "music.html", "music-detail.html", "visualization.html"];
+  const css = read("css/style.css");
+  ok(pages7.every(p => {
+    const m = /<div class="footer-dots">([\s\S]*?)<\/div>/.exec(read(p));
+    return m && (m[1].match(/<a /g) || []).length === 12;
+  }), "7 页页脚均含 12 角色色圆点");
+  ok(css.includes("--era-103") && css.includes("--grad-elec") && css.includes(".tl-era#era-0"), "期别四色与电光渐变变量就位");
+  ok(css.includes("linear-gradient(180deg, #eaf2e5 0%, #dde9d6 100%)"), "浅绿 hero 渐变就位");
+  ok(!css.includes("page-hero::after") && !css.includes("clip-path: ellipse"), "hero 改普通矩形（弧线移除）");
+  ok(!css.includes("linear-gradient(160deg, #074082 0%, #0a4f8f 48%, #1e4d6b 100%)"), "旧深蓝 hero 渐变已移除");
+  ok(fs.existsSync("fonts/ShipporiMinchoB1-Regular.ttf") && css.includes('url("../fonts/ShipporiMinchoB1-Regular.ttf")'), "自托管明朝体 ttf 与 @font-face");
+  ok(css.includes("--logo-red: #be1400") && /\.page-hero h1\s*\{[^}]*var\(--leaf-ink\)/.test(css), "logo 红令牌保留、hero 改墨绿");
+  ok(/\.brand-title\s*\{[^}]*var\(--leaf-ink\)/.test(css) && /\.nav-list a\.active\s*\{[^}]*var\(--leaf\)/.test(css), "站名与导航激活胶囊墨绿");
+  ok(/\.brand-title\s*\{[^}]*var\(--serif-display\)/.test(css) && /\.sd-head h1,[\s\S]{0,120}var\(--serif-display\)/.test(css), "品牌名与分区标题明朝体");
+  const featCss = read("css/features.css");
+  ok(/\.viz-hero-stats strong\s*\{[^}]*#145034/.test(featCss) && /\.viz-tab\.active\s*\{[^}]*var\(--leaf\)/.test(featCss), "数据页统计墨绿、标签绿色化");
+  const vizCss2 = read("css/visualization.css");
+  ok(/\.viz-global-era button\.active\s*\{[^}]*var\(--leaf\)/.test(vizCss2) && /\.viz-section-head h2\s*\{[^}]*var\(--logo-red\)/.test(vizCss2), "数据页期别条墨绿、分区标题红色化");
+  ok(/\.viz-anchor-nav a\.active\s*\{[^}]*var\(--leaf\)/.test(vizCss2) && /\.search-trigger:hover\s*\{[^}]*var\(--leaf-deep\)/.test(featCss) && /\.filter-bar button\.active\s*\{[^}]*var\(--leaf\)/.test(css), "交互态统一莲叶绿（锚点导航/搜索/筛选）");
+  ok(/\.viz-global-era\s*\{[^}]*rgba\(226, 237, 219/.test(vizCss2) && /\.viz-anchor-nav\s*\{[^}]*rgba\(238, 245, 233/.test(vizCss2), "数据页两条导航条浅绿底");
+  ok(/\.tag-open\s*\{[^}]*var\(--leaf\)/.test(css) && /\.nav-list a:hover\s*\{[^}]*var\(--leaf-deep\)/.test(css), "状态胶囊与导航悬浮绿色化");
+  ok(!css.includes("rgba(190, 20, 0") && !featCss.includes("rgba(190, 20, 0") && !vizCss2.includes("rgba(190, 20, 0"), "交互态红色底纹清零");
+  ok(/\.viz-addr-cell\.active\s*\{[^}]*var\(--leaf-deep\)/.test(vizCss2) && /\.viz-map-label:hover\s*\{[^}]*var\(--leaf-deep\)/.test(vizCss2), "数据页悬浮/选中态绿色化");
+  ok(/\.site-footer::before\s*\{[^}]*var\(--logo-red\)/.test(css) && /\.viz-section-head h2\s*\{[^}]*var\(--logo-red\)/.test(vizCss2), "红色仅存页脚线/分区标题");
+  ok(/\.site-header\s*\{[^}]*rgba\(238, 245, 233/.test(css) && pages7.every(p => !read(p).includes("brand-crest")) && !css.includes(".brand-crest"), "顶栏浅绿底、蓮字圆章已移除");
+  ok(read("js/features.js").includes('viewBox="0 0 64 64"') && read("js/features.js").includes("leafGrad"), "回顶为莲叶 SVG");
+  ok(/\.page-hero\s*\{[^}]*data:image\/svg\+xml/.test(css) === false && css.includes("linear-gradient(180deg, #eaf2e5 0%, #dde9d6 100%)") && /\.to-top:hover\s*\{[^}]*rotate\(8deg\)/.test(css), "hero 浅绿底、水印已撤、莲叶 hover 动效");
+  ok(css.includes(".section-title::before") && css.includes(".site-footer::after"), "莲叶分隔饰与页脚叶饰带");
+  ok(css.includes(".tl-card::after") && /body\s*\{[^}]*data:image\/svg\+xml/.test(css), "卡角淡叶纹与页边莲叶淡影");
+  ok((read("story.html").match(/hs-item/g) || []).length === 4, "剧情页 hero 统计条 4 项");
+  ok(mainJs.includes('data-era="'), "时间线条目输出 data-era 供期别着色");
+}
 ok(mainJs.includes("md-pager") && mainJs.includes("上一张"), "音乐详情上一张/下一张");
 ok(mainJs.includes("setPageMeta") && mainJs.includes('p.titleZh + " | 蓮ノ空モール"'), "剧情详情动态标题");
 ok(mainJs.includes("syncUrl") && mainJs.includes("popstate"), "列表页 URL 状态同步");
@@ -149,6 +183,13 @@ ok(featJs.includes('e.key !== "Tab"'), "搜索焦点陷阱");
 const vizJs = read("js/visualization.js");
 ok(viz.includes("viz-global-era") && vizJs.includes("syncGlobalEra") && vizJs.includes("syncVizUrl"), "数据页全局期别联动 + URL");
 ok(vizJs.includes("initTooltips") && read("css/visualization.css").includes(".viz-tooltip"), "自定义悬浮提示");
+ok(featJs.includes("initRipple") && featJs.includes("to-top-wave"), "点击涟漪与回顶水波脚本接入");
+{
+  const cssR = read("css/style.css");
+  ok(cssR.includes("@keyframes ripple-spread") && /\.ripple\s*\{[^}]*rgba\(140, 197, 224/.test(cssR), "涟漪浅蓝配色");
+  ok(cssR.includes("@keyframes to-top-wave") && /\.to-top-wave\s*\{[^}]*rgba\(126, 189, 219/.test(cssR), "回顶水波环浅蓝");
+  ok(/a\[href\]:not\(\.page-rail a\)/.test(cssR) && /button:not\(\[disabled\]\):not\(\.search-backdrop\):not\(\.to-top\)/.test(cssR), "涟漪容器裁剪规则（排除概览轴/回顶）");
+}
 ok(!/.viz-anchor-navs*{[^}]*position:s*sticky/.test(read("css/visualization.css")), "数据页页内导航不吸顶");
 ok(!featJs.includes("viz-panel-story") && !featJs.includes("initVisualization"), "旧可视化代码已移除");
 ok(fs.existsSync("README.md") && read("README.md").includes("node tools/build-analytics.mjs"), "README 构建说明");

@@ -377,7 +377,23 @@
     topBtn.className = "to-top";
     topBtn.setAttribute("aria-label", "回到顶部");
     topBtn.title = "回到顶部";
-    topBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6"/><path d="m6 12 6-6 6 6"/></svg>';
+    topBtn.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true">' +
+      '<defs><linearGradient id="leafGrad" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="#4a9a6c"/><stop offset="1" stop-color="#2f7a52"/>' +
+      '</linearGradient></defs>' +
+      '<g transform="rotate(-25 32 32)">' +
+      '<path fill="url(#leafGrad)" stroke="none" d="M32 32 L59.6 27.1 A28 28 0 1 0 59.6 36.9 Z"/>' +
+      '<g stroke="rgba(255,255,255,0.40)" stroke-width="1.3" stroke-linecap="round" fill="none">' +
+      '<path d="M37.4 36.5 L50.4 47.4"/><path d="M33.2 38.9 L36.2 55.6"/>' +
+      '<path d="M28.5 38.1 L20 52.8"/><path d="M25.4 34.4 L9.4 40.2"/>' +
+      '<path d="M25.4 29.6 L9.4 23.8"/><path d="M28.5 25.9 L20 11.2"/>' +
+      '<path d="M33.2 25.1 L36.2 8.4"/><path d="M37.4 27.5 L50.4 16.6"/>' +
+      '</g>' +
+      '</g>' +
+      '<g stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none">' +
+      '<path d="M32 41 V25"/><path d="M24.5 32.5 L32 25 L39.5 32.5"/>' +
+      '</g>' +
+      '</svg>';
     document.body.appendChild(topBtn);
     topBtn.addEventListener("click", function () {
       window.scrollTo({ top: 0, behavior: reduceMotion && reduceMotion.matches ? "auto" : "smooth" });
@@ -460,8 +476,49 @@
     onScroll();
   }
 
+  /* ---------- 点击涟漪 + 回顶水波 ---------- */
+  function initRipple() {
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    function spawnRipple(host, x, y) {
+      var d = Math.max(host.offsetWidth, host.offsetHeight) * 2.2;
+      var span = document.createElement("span");
+      span.className = "ripple";
+      span.style.width = d + "px";
+      span.style.height = d + "px";
+      span.style.left = (x - d / 2) + "px";
+      span.style.top = (y - d / 2) + "px";
+      span.addEventListener("animationend", function () { span.remove(); });
+      host.appendChild(span);
+    }
+
+    function spawnWave(btn) {
+      for (var i = 0; i < 3; i++) {
+        var ring = document.createElement("span");
+        ring.className = "to-top-wave";
+        ring.style.animationDelay = i * 130 + "ms";
+        ring.addEventListener("animationend", function (e) { e.target.remove(); });
+        btn.appendChild(ring);
+      }
+    }
+
+    document.addEventListener("click", function (e) {
+      if (reduce && reduce.matches) return;
+      if (!e.target.closest) return;
+      var top = e.target.closest(".to-top");
+      if (top) { spawnWave(top); return; }
+      var host = e.target.closest("a[href], button:not([disabled])");
+      if (!host || host.closest(".page-rail") || host.classList.contains("search-backdrop")) return;
+      var rect = host.getBoundingClientRect();
+      var x = e.detail === 0 ? rect.width / 2 : e.clientX - rect.left;
+      var y = e.detail === 0 ? rect.height / 2 : e.clientY - rect.top;
+      spawnRipple(host, x, y);
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     initSearch();
     initPageNav();
+    initRipple();
   });
 })();

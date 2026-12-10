@@ -61,9 +61,9 @@ button { font-family: inherit; cursor: pointer; }
   position: sticky;
   top: 0;
   z-index: 90;
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(238, 245, 233, 0.92);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(109, 179, 210, 0.25);
+  border-bottom: 1px solid rgba(47, 122, 82, 0.16);
 }
 
 .nav-inner {
@@ -74,17 +74,6 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 .brand { display: flex; align-items: center; gap: 12px; }
-
-.brand-crest {
-  width: 38px; height: 38px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--sky) 0%, var(--sky-dark) 100%);
-  color: #fff;
-  display: flex; align-items: center; justify-content: center;
-  font-family: var(--serif);
-  font-size: 18px;
-  box-shadow: inset 0 0 0 2px rgba(255,255,255,.4), 0 2px 8px rgba(30,77,107,.3);
-}
 
 .brand-title {
   font-family: var(--serif);
@@ -143,13 +132,6 @@ button { font-family: inherit; cursor: pointer; }
     radial-gradient(ellipse 80% 60% at 50% -10%, rgba(255,255,255,.9) 0%, rgba(255,255,255,0) 60%),
     linear-gradient(160deg, #dceff8 0%, #c3e2f2 55%, #aad3ea 100%);
   overflow: hidden;
-}
-.page-hero::after {
-  content: "";
-  position: absolute; left: 0; right: 0; bottom: -1px;
-  height: 46px;
-  background: var(--sky-soft);
-  clip-path: ellipse(60% 100% at 50% 100%);
 }
 .page-hero h1 {
   font-family: var(--serif);
@@ -531,7 +513,7 @@ a.team-chip:hover .team-go { color: var(--gold); }
 .filter-bar button {
   padding: 8px 20px;
   border-radius: 999px;
-  border: 1px solid rgba(109,179,210,.5);
+  border: 1px solid rgba(47,122,82,.38);
   background: #fff;
   color: var(--ink-soft);
   font-size: 14px;
@@ -1002,7 +984,7 @@ a.tag-src:hover { background: var(--gold); color: #fff; }
 .sd-scene {
   width: 100%; display: flex; gap: 12px; align-items: baseline; text-align: left;
   font: inherit; cursor: pointer; color: inherit; min-width: 0;
-  background: var(--sky-soft); border: 1px dashed rgba(109,179,210,.45);
+  background: #f1f6f1; border: 1px dashed rgba(47,122,82,.35);
   border-radius: 10px; padding: 12px 14px;
   transition: background .2s, border-color .2s, transform .2s;
 }
@@ -1072,7 +1054,7 @@ a.tag-src:hover { background: var(--gold); color: #fff; }
 .sd-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .sd-filter button {
   cursor: pointer; font-size: 13px; letter-spacing: .5px; color: var(--sky-deep);
-  background: #fff; border: 1px solid rgba(109,179,210,.5); border-radius: 999px;
+  background: #fff; border: 1px solid rgba(47,122,82,.38); border-radius: 999px;
   padding: 5px 14px; transition: background .2s, color .2s, border-color .2s;
 }
 .sd-filter button:hover { border-color: var(--sky-deep); }
@@ -1145,7 +1127,7 @@ a.tag-src:hover { background: var(--gold); color: #fff; }
 .sd-script-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
 .sd-script-bar .sd-block-title { margin: 0; }
 .sd-toggle {
-  cursor: pointer; border: 1px solid var(--sky); background: #fff; color: var(--sky-deep);
+  cursor: pointer; border: 1px solid var(--leaf); background: #fff; color: var(--leaf-deep);
   font-size: 13px; letter-spacing: 1px; padding: 9px 18px; border-radius: 999px;
   transition: background .25s, color .25s;
 }
@@ -1153,13 +1135,13 @@ a.tag-src:hover { background: var(--gold); color: #fff; }
 .sd-chips {
   position: sticky; top: 64px; z-index: 5;
   display: flex; gap: 8px; flex-wrap: wrap;
-  background: rgba(243,250,253,.95); backdrop-filter: blur(4px);
+  background: rgba(238,245,233,.95); backdrop-filter: blur(4px);
   padding: 10px 12px; border-radius: 10px; margin-bottom: 16px;
   box-shadow: var(--shadow);
 }
 .sd-chip {
-  font-size: 12px; color: var(--sky-deep); text-decoration: none;
-  background: var(--sky-soft); padding: 4px 10px; border-radius: 999px;
+  font-size: 12px; color: var(--leaf-deep); text-decoration: none;
+  background: #eef4ef; padding: 4px 10px; border-radius: 999px;
   transition: background .2s, color .2s;
 }
 .sd-chip:hover { background: var(--sky-deep); color: #fff; }
@@ -1272,7 +1254,7 @@ a.tag-src:hover { background: var(--gold); color: #fff; }
 .md-time { flex: none; font-size: 11.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; min-width: 38px; text-align: center; }
 .md-controls { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
 .md-btn {
-  border: 1px solid rgba(61,127,166,.35); background: #fff; color: var(--sky-deep);
+  border: 1px solid rgba(47,122,82,.32); background: #fff; color: var(--leaf-deep);
   width: 40px; height: 40px; border-radius: 50%; font-size: 17px; line-height: 1;
   display: inline-flex; align-items: center; justify-content: center;
   transition: background .2s, color .2s, transform .2s;
@@ -1453,4 +1435,421 @@ a.tag-src:hover { background: var(--gold); color: #fff; }
 
 @media (max-width: 560px) {
   .team-strip { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   视觉改版 2026-12 · 官网向设计语言
+   暖纸底 + 深墨字 + 电光青→紫渐变(#50ebff→#a36bff) + 高饱和实色点缀；
+   期别四色：103 樱粉 / 104 海蓝 / 105 新绿 / 特别篇 金。
+   本节追加于文件末尾，同特异性下覆盖上方基规则，便于新旧对照。
+   ============================================================ */
+
+:root {
+  --ink: #343434;
+  --ink-soft: #5b5b53;
+  --gold-text: #a8863f;
+  --grad-elec: linear-gradient(135deg, #50ebff 0%, #a36bff 100%);
+  --paper-warm: #f7f5f0;
+  --era-103: #d76d94;
+  --era-103-hi: #e581a4;
+  --era-104: #2f79b5;
+  --era-104-hi: #3d8bc7;
+  --era-105: #4a9a6c;
+  --era-105-hi: #58a87a;
+}
+
+/* 暖纸底 + 纱帘减淡透出插画 + 页边莲叶淡影 */
+body {
+  color: var(--ink);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%234a9a6c' fill-opacity='.06' transform='rotate(-25 32 32)' d='M32 32 L59.6 27.1 A28 28 0 1 0 59.6 36.9 Z'/%3E%3C/svg%3E") right -30px top 24% / 210px no-repeat fixed,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%234a9a6c' fill-opacity='.05' transform='rotate(-25 32 32)' d='M32 32 L59.6 27.1 A28 28 0 1 0 59.6 36.9 Z'/%3E%3C/svg%3E") left -40px top 66% / 180px no-repeat fixed,
+    linear-gradient(rgba(247, 245, 240, 0.80), rgba(241, 238, 231, 0.86)),
+    url("images/site-bg.jpg") center / cover fixed no-repeat,
+    linear-gradient(180deg, #f7f5f0 0%, #f1eee7 100%);
+}
+@media (max-width: 768px) {
+  body { background-attachment: scroll, scroll, scroll, scroll, scroll; }
+}
+
+::selection { background: rgba(163, 107, 255, 0.28); }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(47, 122, 82, 0.35); border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(47, 122, 82, 0.5); }
+
+/* 浅绿 hero + logo 红字（2026-12-11 红色主题；莲叶水印移至 hero 以下） */
+.page-hero {
+  background:
+    radial-gradient(ellipse 55% 70% at 12% -10%, rgba(74, 154, 108, 0.12) 0%, rgba(74, 154, 108, 0) 62%),
+    radial-gradient(ellipse 45% 65% at 88% 0%, rgba(47, 122, 82, 0.10) 0%, rgba(47, 122, 82, 0) 60%),
+    linear-gradient(180deg, #eaf2e5 0%, #dde9d6 100%);
+}
+.page-hero h1 { color: var(--leaf-ink); text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8); }
+.page-hero .hero-en { color: var(--leaf); letter-spacing: 5px; }
+.page-hero .hero-en::after {
+  content: "";
+  display: block;
+  width: 64px; height: 3px;
+  margin: 14px auto 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--leaf), var(--leaf-hi));
+}
+.page-hero p.desc { color: var(--ink-soft); }
+
+/* hero 统计大数字：渐变字 */
+.hero-stats {
+  display: flex; justify-content: center; flex-wrap: wrap;
+  gap: 18px 46px;
+  margin-top: 26px;
+}
+.hero-stats .hs-item strong {
+  display: block;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 44px; line-height: 1.15; letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(135deg, #145034 0%, #1f5c3d 45%, #3d8a63 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+}
+.hero-stats .hs-item span {
+  display: block; margin-top: 2px;
+  font-size: 12px; letter-spacing: 2.5px;
+  color: var(--ink-soft);
+}
+
+/* 筛选条：莲叶描边 + 反转 hover + 期别激活色 */
+.filter-bar button { border-color: rgba(47, 122, 82, 0.32); color: var(--ink-soft); }
+.filter-bar button:hover { background: var(--sky); border-color: var(--sky); color: #fff; }
+.filter-bar button.active {
+  background: linear-gradient(135deg, #074082, #155a94);
+  box-shadow: 0 4px 14px rgba(7, 64, 130, 0.35);
+}
+.filter-bar button[data-era="103期"].active { background: linear-gradient(135deg, var(--era-103-hi), var(--era-103)); box-shadow: 0 4px 14px rgba(215, 109, 148, 0.4); }
+.filter-bar button[data-era="104期"].active { background: linear-gradient(135deg, var(--era-104-hi), var(--era-104)); box-shadow: 0 4px 14px rgba(47, 121, 181, 0.4); }
+.filter-bar button[data-era="105期"].active { background: linear-gradient(135deg, var(--era-105-hi), var(--era-105)); box-shadow: 0 4px 14px rgba(74, 154, 108, 0.4); }
+.filter-bar button[data-era="特别篇"].active { background: linear-gradient(135deg, var(--gold), #a8863f); box-shadow: 0 4px 14px rgba(168, 134, 63, 0.4); }
+
+/* 期别横幅胶囊按期着色（era-0=103 / era-1=104 / era-2=105，id 由 main.js 稳定生成） */
+.tl-era#era-0 { background: linear-gradient(135deg, var(--era-103-hi), var(--era-103)); box-shadow: 0 4px 14px rgba(215, 109, 148, 0.4); }
+.tl-era#era-1 { background: linear-gradient(135deg, var(--era-104-hi), var(--era-104)); box-shadow: 0 4px 14px rgba(47, 121, 181, 0.4); }
+.tl-era#era-2 { background: linear-gradient(135deg, var(--era-105-hi), var(--era-105)); box-shadow: 0 4px 14px rgba(74, 154, 108, 0.4); }
+.tl-era.era-special { background: linear-gradient(135deg, var(--gold), #a8863f); box-shadow: 0 4px 14px rgba(168, 134, 63, 0.4); }
+
+/* 时间线：期别色圆点 + 卡片左色条 + hover 染色阴影 */
+.tl-item[data-era="103期"]::before { border-color: var(--era-103); box-shadow: 0 0 0 4px rgba(215, 109, 148, 0.2); }
+.tl-item[data-era="104期"]::before { border-color: var(--era-104); box-shadow: 0 0 0 4px rgba(47, 121, 181, 0.2); }
+.tl-item[data-era="105期"]::before { border-color: var(--era-105); box-shadow: 0 0 0 4px rgba(74, 154, 108, 0.2); }
+.tl-item.tl-special::before { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(201, 168, 106, 0.22); }
+.tl-card { border-left: 4px solid rgba(7, 64, 130, 0.25); }
+.tl-item[data-era="103期"] .tl-card { border-left-color: var(--era-103); }
+.tl-item[data-era="104期"] .tl-card { border-left-color: var(--era-104); }
+.tl-item[data-era="105期"] .tl-card { border-left-color: var(--era-105); }
+.tl-item.tl-special .tl-card { border-left-color: var(--gold); }
+.tl-item[data-era="103期"] .tl-card:hover { box-shadow: 0 14px 40px rgba(215, 109, 148, 0.26); }
+.tl-item[data-era="104期"] .tl-card:hover { box-shadow: 0 14px 40px rgba(47, 121, 181, 0.26); }
+.tl-item[data-era="105期"] .tl-card:hover { box-shadow: 0 14px 40px rgba(74, 154, 108, 0.26); }
+
+/* 卡内期别标签实色化（官方式高饱和小色块），日期金加深 */
+.tl-item[data-era] .tl-meta .tag:first-child { color: #fff; }
+.tl-item[data-era="103期"] .tl-meta .tag:first-child { background: var(--era-103); }
+.tl-item[data-era="104期"] .tl-meta .tag:first-child { background: var(--era-104); }
+.tl-item[data-era="105期"] .tl-meta .tag:first-child { background: var(--era-105); }
+.tl-item.tl-special .tl-meta .tag:first-child { background: linear-gradient(135deg, var(--gold), #a8863f); }
+.tl-card .tl-date { color: var(--gold-text); }
+
+/* 页脚：深蓝渐变 + 电光顶线 + 12 角色色圆点 */
+.site-footer {
+  position: relative;
+  background: linear-gradient(180deg, #173f58 0%, #0e2c40 100%);
+}
+.site-footer::before {
+  content: "";
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--grad-elec);
+}
+.footer-dots { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+.footer-dots a {
+  width: 13px; height: 13px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.footer-dots a:hover { transform: scale(1.35); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55); }
+
+/* 回到顶部：官网 aqua 系 */
+.to-top {
+  background: linear-gradient(180deg, #8ff2ff, #45cde6);
+  border: none;
+  color: #063a4d;
+  box-shadow: 0 6px 18px rgba(69, 205, 230, 0.4);
+}
+.to-top:hover {
+  background: linear-gradient(180deg, #a8f6ff, #59d6ec);
+  border: none;
+  color: #04283a;
+}
+
+/* 头部描边加深 */
+.site-header { border-bottom-color: rgba(47, 122, 82, 0.18); }
+
+/* 首页入口卡：主题色顶条（角色=樱粉 / 剧情=海蓝 / 音乐=金）+ 悬停微 zoom */
+.entrance-grid .entrance-card { position: relative; }
+.entrance-grid .entrance-card::before {
+  content: "";
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 4px; z-index: 2;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.entrance-grid .entrance-card:nth-child(1)::before { background: linear-gradient(90deg, var(--era-103-hi), var(--era-103)); }
+.entrance-grid .entrance-card:nth-child(2)::before { background: linear-gradient(90deg, var(--era-104-hi), var(--era-104)); }
+.entrance-grid .entrance-card:nth-child(3)::before { background: linear-gradient(90deg, #e0be7e, var(--gold)); }
+.cover-grid img, .banner-chars .face img { transition: transform 0.35s ease; }
+.entrance-card:hover .cover-grid img { transform: scale(1.07); }
+.entrance-card:hover .banner-chars .face img { transform: scale(1.08); }
+
+/* 角色卡：hover 用本人代表色染阴影与描边（color-mix 不支持时回退普通阴影） */
+.character-card:hover {
+  box-shadow: 0 14px 40px rgba(29, 74, 104, 0.2);
+  box-shadow: 0 14px 40px color-mix(in srgb, var(--char-color, #6dbbe0) 32%, transparent);
+  border-color: var(--char-color, transparent);
+}
+
+/* 音乐页小队分节头：队色实色块（色值沿用 :root 官方队色变量） */
+.team-sub-head {
+  padding: 10px 18px;
+  border-radius: 12px;
+  border-bottom: none;
+  color: #fff;
+}
+#team-sleez .team-sub-head { background: linear-gradient(135deg, #f8a8c4, var(--team-sleez)); box-shadow: 0 4px 14px rgba(241, 138, 176, 0.4); }
+#team-doll .team-sub-head { background: linear-gradient(135deg, #3d74f0, var(--team-doll)); box-shadow: 0 4px 14px rgba(15, 76, 230, 0.35); }
+#team-mira .team-sub-head { background: linear-gradient(135deg, #f4ec6a, var(--team-mira)); color: #4a3f0a; box-shadow: 0 4px 14px rgba(234, 225, 61, 0.4); }
+#team-edel .team-sub-head { background: linear-gradient(135deg, #5a5470, var(--team-edel)); box-shadow: 0 4px 14px rgba(70, 66, 91, 0.4); }
+#team-mira .team-sub-head .team-count, #team-mira .team-sub-head .team-sub-note { color: rgba(74, 63, 10, 0.75); }
+.team-sub-head .team-count, .team-sub-head .team-sub-note { color: rgba(255, 255, 255, 0.82); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-stats .hs-item strong,
+  .footer-dots a,
+  .cover-grid img,
+  .banner-chars .face img { transition: none; }
+}
+
+/* ============================================================
+   视觉改版 2026-12-11：官方 logo 红 + 自托管明朝体
+   logo 取样色 #be1400；字体 Shippori Mincho B1（SIL OFL，本地 ttf）
+   红色仅用于标题与强调组件；期别色/队色/角色色/深蓝页脚保持不变
+   ============================================================ */
+@font-face {
+  font-family: "Shippori Mincho B1";
+  src: url("../fonts/ShipporiMinchoB1-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --logo-red: #be1400;
+  --logo-red-deep: #8f0f00;
+  --logo-red-hi: #e0502a;
+  --leaf-ink: #1f5c3d;
+  --leaf: #2f7a52;
+  --leaf-deep: #145034;
+  --leaf-hi: #3d8a63;
+  --serif-display: "Shippori Mincho B1", "HYMingChaoOpenVer", "Source Han Serif SC",
+    "Noto Serif SC", "Songti SC", SimSun, Georgia, serif;
+}
+
+/* 顶部品牌 */
+.brand-title {
+  font-family: var(--serif-display);
+  font-weight: 400;
+  color: var(--leaf-ink);
+  letter-spacing: 1px;
+}
+
+/* 导航与强调组件 */
+.nav-list a.active {
+  background: linear-gradient(135deg, var(--leaf), var(--leaf-deep));
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(31, 92, 61, 0.30);
+}
+.search-trigger:hover,
+.search-trigger:focus-visible { border-color: var(--leaf); color: var(--leaf-deep); }
+:focus-visible { outline-color: var(--leaf); }
+::selection { background: rgba(47, 122, 82, 0.18); color: var(--ink); }
+::-webkit-scrollbar-thumb { background: rgba(47, 122, 82, 0.35); }
+::-webkit-scrollbar-thumb:hover { background: rgba(47, 122, 82, 0.5); }
+
+/* hero：浅绿底 + 墨绿字，平直矩形收尾（弧线已移除） */
+.page-hero h1 {
+  font-family: var(--serif-display);
+  font-weight: 400;
+  color: var(--leaf-ink);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8);
+}
+.page-hero .hero-en { color: var(--leaf); }
+.page-hero .hero-en::after { background: linear-gradient(90deg, var(--leaf), var(--leaf-hi)); }
+.page-hero p.desc { color: var(--ink-soft); }
+.hero-stats .hs-item strong {
+  background: linear-gradient(135deg, #145034, #1f5c3d 45%, #3d8a63);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+.hero-stats .hs-item span { color: var(--ink-soft); }
+
+/* 页内分区标题 */
+.sd-head h1,
+.section-title,
+.sd-block-title,
+.cat-head h2 {
+  font-family: var(--serif-display);
+  font-weight: 400;
+  color: var(--logo-red);
+}
+.sd-sec h3 {
+  font-family: var(--serif-display);
+  color: var(--logo-red-deep);
+}
+.team-sub-head { font-family: var(--serif-display); font-weight: 400; }
+
+/* 强调组件续 */
+.tag-open { background: linear-gradient(135deg, var(--leaf), var(--leaf-deep)); color: #fff; }
+.filter-bar button:hover { background: var(--leaf); border-color: var(--leaf); color: #fff; }
+.site-footer::before {
+  background: linear-gradient(90deg, var(--logo-red), var(--logo-red-hi), var(--logo-red));
+}
+
+/* 交互态莲叶绿化（覆盖基规则的蓝色 hover/active；红色仅存标题文字/圆章/页脚线） */
+.nav-list a:hover { color: var(--leaf-deep); background: rgba(47, 122, 82, 0.10); }
+.filter-bar button.active {
+  background: linear-gradient(135deg, var(--leaf), var(--leaf-deep));
+  border-color: var(--leaf-deep);
+  color: #fff;
+}
+.sd-filter button.active { background: var(--leaf-deep); border-color: var(--leaf-deep); color: #fff; }
+.sd-scene:focus-visible,
+.sd-ref-btn:focus-visible { outline-color: var(--leaf-deep); }
+.page-rail a.active .rail-dot { background: var(--leaf-deep); }
+a.music-card:hover h3 { color: var(--leaf-deep); }
+a.music-card:hover .track-count { color: var(--leaf-hi); }
+.sd-back:hover { color: var(--leaf-deep); }
+.sd-scene:hover { border-color: var(--leaf); }
+.sd-ref-btn:hover { color: var(--leaf-deep); }
+.sd-filter button:hover { border-color: var(--leaf); }
+.sd-link-card:hover { border-color: var(--leaf); }
+.sd-toggle:hover { background: var(--leaf-deep); color: #fff; }
+.sd-chip:hover { background: var(--leaf-deep); color: #fff; }
+.sd-pager a:hover { color: var(--leaf-deep); }
+.md-btn:hover { background: rgba(47, 122, 82, 0.10); }
+.md-track:hover { background: rgba(47, 122, 82, 0.08); }
+/* 回顶：莲叶按钮（2026-12-11） */
+.to-top {
+  width: 54px; height: 54px;
+  background: transparent;
+  border: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  filter: drop-shadow(0 6px 14px rgba(47, 122, 82, 0.35));
+}
+.to-top:hover {
+  background: transparent;
+  transform: translateY(-2px) rotate(8deg);
+  filter: drop-shadow(0 10px 18px rgba(47, 122, 82, 0.45)) brightness(1.08);
+}
+.to-top svg { width: 54px; height: 54px; }
+@media (prefers-reduced-motion: reduce) {
+  .to-top:hover { transform: none; }
+}
+
+/* 莲叶元素（hero 以下，2026-12-11） */
+.section-title::before,
+.viz-section-head::before {
+  content: "";
+  display: block;
+  width: min(340px, 70%);
+  height: 16px;
+  margin: 0 auto 12px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%234a9a6c' fill-opacity='.55' transform='rotate(-25 32 32)' d='M32 32 L59.6 27.1 A28 28 0 1 0 59.6 36.9 Z'/%3E%3C/svg%3E") center / 16px no-repeat,
+    linear-gradient(90deg, rgba(74, 154, 108, 0), rgba(74, 154, 108, 0.45)) left center / 42% 1px no-repeat,
+    linear-gradient(90deg, rgba(74, 154, 108, 0.45), rgba(74, 154, 108, 0)) right center / 42% 1px no-repeat;
+}
+.sd-block-title::before {
+  content: "";
+  display: block;
+  width: 240px;
+  height: 16px;
+  margin: 0 0 10px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%234a9a6c' fill-opacity='.55' transform='rotate(-25 32 32)' d='M32 32 L59.6 27.1 A28 28 0 1 0 59.6 36.9 Z'/%3E%3C/svg%3E") 78px center / 16px no-repeat,
+    linear-gradient(90deg, rgba(74, 154, 108, 0.45), rgba(74, 154, 108, 0)) right center / 62% 1px no-repeat,
+    linear-gradient(90deg, rgba(74, 154, 108, 0), rgba(74, 154, 108, 0.45)) left center / 30% 1px no-repeat;
+}
+.tl-card { position: relative; }
+.tl-card::after {
+  content: "";
+  position: absolute;
+  top: 8px; right: 10px;
+  width: 56px; height: 56px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%234a9a6c' fill-opacity='.07' transform='rotate(-25 32 32)' d='M32 32 L59.6 27.1 A28 28 0 1 0 59.6 36.9 Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+a.music-card, .character-card { position: relative; }
+a.music-card::after, .character-card::after {
+  content: "";
+  position: absolute;
+  bottom: 8px; right: 10px;
+  width: 52px; height: 52px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%234a9a6c' fill-opacity='.07' transform='rotate(-25 32 32)' d='M32 32 L59.6 27.1 A28 28 0 1 0 59.6 36.9 Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+.site-footer { position: relative; }
+.site-footer::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: -18px;
+  height: 22px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%232f7a52' fill-opacity='.30' transform='rotate(-25 32 32)' d='M32 32 L59.6 27.1 A28 28 0 1 0 59.6 36.9 Z'/%3E%3C/svg%3E") repeat-x 0 0 / 44px 22px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%234a9a6c' fill-opacity='.16' transform='rotate(-25 32 32)' d='M32 32 L59.6 27.1 A28 28 0 1 0 59.6 36.9 Z'/%3E%3C/svg%3E") repeat-x 22px 7px / 44px 22px;
+  pointer-events: none;
+}
+
+/* 点击涟漪 + 回顶水波（2026-12-11；涟漪统一浅蓝） */
+/* :where 零特异性：不覆盖弹窗遮罩/关闭按钮等自带定位的规则 */
+:where(a[href]:not(.page-rail a):not(.search-backdrop):not(.to-top),
+       button:not([disabled]):not(.search-backdrop):not(.to-top)) {
+  position: relative;
+  overflow: hidden;
+}
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(140, 197, 224, 0.50) 0%, rgba(110, 178, 210, 0.26) 45%, rgba(110, 178, 210, 0) 72%);
+  transform: scale(0);
+  animation: ripple-spread 640ms ease-out forwards;
+}
+@keyframes ripple-spread {
+  to { transform: scale(1); opacity: 0; }
+}
+.to-top-wave {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 54px; height: 54px;
+  margin: -27px 0 0 -27px;
+  border: 2px solid rgba(126, 189, 219, 0.60);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: to-top-wave 760ms ease-out forwards;
+}
+@keyframes to-top-wave {
+  from { transform: scale(0.5); opacity: 0.85; }
+  to { transform: scale(2.6); opacity: 0; }
 }
