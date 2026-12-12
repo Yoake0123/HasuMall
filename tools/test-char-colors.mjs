@@ -46,7 +46,11 @@ const document = {
   documentElement: makeEl("html"),
 };
 const window = { location: { search: "" }, scrollTo() {}, addEventListener: document.addEventListener };
-const ctx = vm.createContext({ window, document, location: window.location, console });
+const ctx = vm.createContext({
+  window, document, location: window.location, console,
+  Event: class { constructor(t) { this.type = t; } },
+  setTimeout: fn => { try { fn(); } catch (e) {} return 0; },
+});
 ctx.global = ctx;
 vm.runInContext(read("js/characters-data.js"), ctx);
 vm.runInContext(read("js/main.js"), ctx);

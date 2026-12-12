@@ -90,12 +90,14 @@ function boot(search) {
 
   const window = {
     location: { search, hash: "" }, scrollTo() {}, pageYOffset: 0,
-    addEventListener: document.addEventListener,
+    addEventListener: document.addEventListener, dispatchEvent() {},
   };
   const ctx = vm.createContext({
     window, document, location: window.location, console,
     Image: class { set src(p) { if (this.onerror) this.onerror(); } },
     Audio: AudioStub,
+    Event: class { constructor(t) { this.type = t; } },
+    setTimeout: fn => { try { fn(); } catch (e) {} return 0; },
   });
   ctx.global = ctx;
   vm.runInContext(DATA_SRC, ctx);

@@ -156,7 +156,7 @@ ok(read("css/style.css").includes("text-wrap: balance"), "首屏文案宽度自�
   ok(/\.brand-title\s*\{[^}]*var\(--leaf-ink\)/.test(css) && /\.nav-list a\.active\s*\{[^}]*var\(--leaf\)/.test(css), "站名与导航激活胶囊墨绿");
   ok(/\.brand-title\s*\{[^}]*var\(--serif-display\)/.test(css) && /\.sd-head h1,[\s\S]{0,120}var\(--serif-display\)/.test(css), "品牌名与分区标题明朝体");
   const featCss = read("css/features.css");
-  ok(/\.viz-hero-stats strong\s*\{[^}]*#145034/.test(featCss) && /\.viz-tab\.active\s*\{[^}]*var\(--leaf\)/.test(featCss), "数据页统计墨绿、标签绿色化");
+  ok(/\.viz-hero-stats strong\s*\{[^}]*var\(--leaf-deep\)/.test(featCss) && /\.viz-role-filter button\.active\s*\{[^}]*var\(--leaf\)/.test(featCss), "数据页统计墨绿、标签绿色化");
   const vizCss2 = read("css/visualization.css");
   ok(/\.viz-global-era button\.active\s*\{[^}]*var\(--leaf\)/.test(vizCss2) && /\.viz-section-head h2\s*\{[^}]*var\(--logo-red\)/.test(vizCss2), "数据页期别条墨绿、分区标题红色化");
   ok(/\.viz-anchor-nav a\.active\s*\{[^}]*var\(--leaf\)/.test(vizCss2) && /\.search-trigger:hover\s*\{[^}]*var\(--leaf-deep\)/.test(featCss) && /\.filter-bar button\.active\s*\{[^}]*var\(--leaf\)/.test(css), "交互态统一莲叶绿（锚点导航/搜索/筛选）");

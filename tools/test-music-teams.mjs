@@ -14,7 +14,7 @@ function makeEl(id) {
     style: { setProperty() {}, getPropertyValue() { return ""; } },
     set innerHTML(v) { this._html = v; }, get innerHTML() { return this._html; },
     textContent: "",
-    classList: { add(...c) { this._e.classes.push(...c); }, remove(...c) { const i = this._e.classes.indexOf(c[0]); if (i >= 0) this._e.classes.splice(i, 1); }, toggle() {}, contains(c) { return this._e.classes.includes(c); } },
+    classList: { add(...c) { this._e.classes.push(...c); }, remove(...c) { const i = this._e.classes.indexOf(c[0]); if (i >= 0) this._e.classes.splice(i, 1); }, toggle(c, on) { const cls = this._e.classes, has = cls.includes(c); if (on === undefined) on = !has; if (on && !has) cls.push(c); else if (!on && has) cls.splice(cls.indexOf(c), 1); return on; }, contains(c) { return this._e.classes.includes(c); } },
     addEventListener(t, fn) { (listeners[t] = listeners[t] || []).push(fn); },
     fire(t, ev) { (listeners[t] || []).forEach(fn => fn.call(this, ev)); },
     querySelector() { return null; }, querySelectorAll() { return []; },
@@ -65,9 +65,14 @@ document.documentElement.scrollTop = 0;
 const scrolls = [];
 const window = {
   location: { search: "", hash: "#team-mira" }, scrollTo(x, y) { scrolls.push([x, y]); },
-  pageYOffset: 0, addEventListener: document.addEventListener,
+  pageYOffset: 0, addEventListener: document.addEventListener, dispatchEvent() {},
 };
-const ctx = vm.createContext({ window, document, location: window.location, console, Image: class { set src(p) { if (this.onerror) this.onerror(); } } });
+const ctx = vm.createContext({
+  window, document, location: window.location, console,
+  Image: class { set src(p) { if (this.onerror) this.onerror(); } },
+  Event: class { constructor(t) { this.type = t; } },
+  setTimeout: fn => { try { fn(); } catch (e) {} return 0; },
+});
 ctx.global = ctx;
 vm.runInContext(read("js/music-data.js"), ctx);
 vm.runInContext(read("js/main.js"), ctx);

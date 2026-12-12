@@ -57,14 +57,18 @@ function runDetail(id, throwHistory) {
   };
   const location = { search: "?id=" + id, href: "story-detail.html?id=" + id };
   const window = {
-    location, scrollTo() {}, addEventListener: document.addEventListener,
+    location, scrollTo() {}, addEventListener: document.addEventListener, dispatchEvent() {},
     matchMedia: () => ({ matches: false, addEventListener() {} }),
   };
-  // throwHistory 模拟 Chrome/Edge 在 file:// 下对 replaceState 抛 SecurityError
+  // throwHistory 模拟 Chrome/Edge 在 file:// 下对 pushState 抛 SecurityError
   const history = throwHistory
-    ? { replaceState() { throw new Error("SecurityError: origin null"); } }
-    : { replaceState() {} };
-  const ctx = vm.createContext({ window, document, location, console, history });
+    ? { pushState() { throw new Error("SecurityError: origin null"); }, replaceState() {} }
+    : { pushState() {}, replaceState() {} };
+  const ctx = vm.createContext({
+    window, document, location, console, history,
+    Event: class { constructor(t) { this.type = t; } },
+    setTimeout: fn => { try { fn(); } catch (e) {} return 0; },
+  });
   ctx.global = ctx; ctx.self = window;
   vm.runInContext(read("js/main.js"), ctx);
   (docListeners["DOMContentLoaded"] || []).forEach(fn => fn());
@@ -116,7 +120,7 @@ const htmlNoId = runDetail("").html;
 if (!htmlNoId.includes("未指定话号")) { fail++; console.log("no-id FAIL: 未显示提示"); }
 else console.log("no-id ok");
 
-/* file:// 模拟：replaceState 抛 SecurityError 时，翻页仍应加载下一话 */
+/* file:// 模拟：pushState 抛 SecurityError 时，翻页仍应加载下一话 */
 {
   const r = runDetail("103001", true);
   const pager = r.root._q[".sd-pager"];
@@ -129,7 +133,7 @@ else console.log("no-id ok");
   if (threw || !loaded) {
     fail++;
     console.log("pager-file:// FAIL", { threw: threw && threw.message, loaded });
-  } else console.log("pager ok：replaceState 抛异常时仍载入 103002");
+  } else console.log("pager ok：pushState 抛异常时仍载入 103002");
 }
 
 console.log(fail ? "失败 " + fail + " 项" : "story-detail 渲染校验通过");

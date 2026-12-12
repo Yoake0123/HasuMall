@@ -223,7 +223,8 @@
 
     function readParam(name) {
       var m = new RegExp("[?&]" + name + "=([^&]*)").exec(location.search || "");
-      return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : null;
+      if (!m) return null;
+      try { return decodeURIComponent(m[1].replace(/\+/g, " ")); } catch (err) { return null; }
     }
     function syncUrl(push) {
       if (!window.history || !history.pushState) return;
@@ -231,7 +232,7 @@
       if (currentTeam !== "all") params.push("team=" + encodeURIComponent(currentTeam));
       if (openId) params.push("open=" + encodeURIComponent(openId));
       var url = location.pathname + (params.length ? "?" + params.join("&") : "") + (location.hash || "");
-      if (push && url === location.href) return;
+      if (push && url === location.pathname + location.search + location.hash) return;
       try { (push ? history.pushState : history.replaceState).call(history, null, "", url); } catch (err) { /* file:// */ }
     }
 
@@ -472,13 +473,14 @@
 
     function readParam(name) {
       var m = new RegExp("[?&]" + name + "=([^&]*)").exec(location.search || "");
-      return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : null;
+      if (!m) return null;
+      try { return decodeURIComponent(m[1].replace(/\+/g, " ")); } catch (err) { return null; }
     }
     function syncUrl(push) {
       if (!window.history || !history.pushState) return;
       var qs = currentCat === "all" ? "" : "?cat=" + encodeURIComponent(currentCat);
       var url = location.pathname + qs + (location.hash || "");
-      if (push && url === location.href) return;
+      if (push && url === location.pathname + location.search + location.hash) return;
       try { (push ? history.pushState : history.replaceState).call(history, null, "", url); } catch (err) { /* file:// */ }
     }
 
@@ -571,13 +573,14 @@
 
     function readParam(name) {
       var m = new RegExp("[?&]" + name + "=([^&]*)").exec(location.search || "");
-      return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : null;
+      if (!m) return null;
+      try { return decodeURIComponent(m[1].replace(/\+/g, " ")); } catch (err) { return null; }
     }
     function syncUrl(push) {
       if (!window.history || !history.pushState) return;
       var qs = currentEra === "all" ? "" : "?era=" + encodeURIComponent(currentEra);
       var url = location.pathname + qs + (location.hash || "");
-      if (push && url === location.href) return;
+      if (push && url === location.pathname + location.search + location.hash) return;
       try { (push ? history.pushState : history.replaceState).call(history, null, "", url); } catch (err) { /* file:// */ }
     }
 
@@ -660,22 +663,67 @@
     var id = m[1];
     root.innerHTML = back + '<div class="sd-loading">正在载入第 ' + id + ' 话数据…</div>';
 
+    // 以下函数与 root 监听只绑定一次：render() 会随翻页反复执行，绑在 root 上会逐次累加
+    function openScript() {
+      var body = document.getElementById("sd-script-body");
+      var chips = document.getElementById("sd-chips");
+      var toggle = document.getElementById("sd-toggle");
+      if (!body || !chips || !toggle) return;
+      body.hidden = false;
+      chips.hidden = false;
+      toggle.textContent = "收起全文剧本";
+    }
+
+    function loadOther(other) {
+      var s = document.createElement("script");
+      s.src = "js/stories/" + other + ".js";
+      s.onload = function () {
+        if (window.STORY_PAGE && window.STORY_PAGE.id === other) {
+          render(window.STORY_PAGE);
+          window.scrollTo(0, 0);
+        }
+      };
+      document.body.appendChild(s);
+      root.innerHTML = back + '<div class="sd-loading">正在载入…</div>';
+    }
+
+    function goToStory(target) {
+      // Chrome/Edge 在 file:// 下禁止 pushState，地址更新失败也不应阻断翻页
+      try { history.pushState(null, "", "story-detail.html?id=" + target); } catch (err) { /* 忽略 */ }
+      loadOther(target);
+    }
+
+    root.addEventListener("click", function (e) {
+      var f = e.target.closest(".sd-filter button");
+      if (f) {
+        var bar = f.parentNode;
+        var btns = bar.querySelectorAll("button");
+        for (var bi = 0; bi < btns.length; bi++) btns[bi].classList.toggle("active", btns[bi] === f);
+        var val = f.getAttribute("data-filter");
+        var items = f.closest(".sd-sec").querySelectorAll("[data-tags]");
+        for (var ii = 0; ii < items.length; ii++) {
+          items[ii].hidden = val !== "all" && items[ii].getAttribute("data-tags").split(" ").indexOf(val) < 0;
+        }
+        return;
+      }
+      var ref = e.target.closest(".sd-ref-btn");
+      if (ref) {
+        e.preventDefault();
+        openScript();
+        var pt = document.getElementById("part-" + ref.getAttribute("data-part"));
+        if (pt) pt.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      var a = e.target.closest("a[data-goto]");
+      if (!a) return;
+      e.preventDefault();
+      goToStory(a.getAttribute("data-goto"));
+    });
+
     function render(p) {
       var idx = STORY_ORDER.indexOf(p.id);
       var prev = idx > 0 ? STORY_ORDER[idx - 1] : null;
       var next = idx >= 0 && idx < STORY_ORDER.length - 1 ? STORY_ORDER[idx + 1] : null;
-      function loadOther(other) {
-        var s = document.createElement("script");
-        s.src = "js/stories/" + other + ".js";
-        s.onload = function () {
-          if (window.STORY_PAGE && window.STORY_PAGE.id === other) {
-            render(window.STORY_PAGE);
-            window.scrollTo(0, 0);
-          }
-        };
-        document.body.appendChild(s);
-        root.innerHTML = back + '<div class="sd-loading">正在载入…</div>';
-      }
 
       var nav = p.parts.map(function (pt, i) {
         return '<a class="sd-chip" href="#part-' + i + '" data-part="' + i + '">' + esc(pt.label) + "</a>";
@@ -918,11 +966,6 @@
       var body = document.getElementById("sd-script-body");
       var chips = document.getElementById("sd-chips");
       var toggle = document.getElementById("sd-toggle");
-      function openScript() {
-        body.hidden = false;
-        chips.hidden = false;
-        toggle.textContent = "收起全文剧本";
-      }
       toggle.addEventListener("click", function () {
         if (body.hidden) { openScript(); }
         else {
@@ -948,12 +991,6 @@
         if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
       });
 
-      function goToStory(target) {
-        // Chrome/Edge 在 file:// 下禁止 replaceState，地址更新失败也不应阻断翻页
-        try { history.replaceState(null, "", "story-detail.html?id=" + target); } catch (err) { /* 忽略 */ }
-        loadOther(target);
-      }
-
       var pagerEl = root.querySelector(".sd-pager");
       if (pagerEl) pagerEl.addEventListener("click", function (e) {
         var a = e.target.closest("a[data-goto]");
@@ -961,33 +998,6 @@
         e.preventDefault();
         goToStory(a.getAttribute("data-goto"));
         if (e.stopPropagation) e.stopPropagation();
-      });
-
-      root.addEventListener("click", function (e) {
-        var f = e.target.closest(".sd-filter button");
-        if (f) {
-          var bar = f.parentNode;
-          var btns = bar.querySelectorAll("button");
-          for (var bi = 0; bi < btns.length; bi++) btns[bi].classList.toggle("active", btns[bi] === f);
-          var val = f.getAttribute("data-filter");
-          var items = f.closest(".sd-sec").querySelectorAll("[data-tags]");
-          for (var ii = 0; ii < items.length; ii++) {
-            items[ii].hidden = val !== "all" && items[ii].getAttribute("data-tags").split(" ").indexOf(val) < 0;
-          }
-          return;
-        }
-        var ref = e.target.closest(".sd-ref-btn");
-        if (ref) {
-          e.preventDefault();
-          openScript();
-          var pt = document.getElementById("part-" + ref.getAttribute("data-part"));
-          if (pt) pt.scrollIntoView({ behavior: "smooth", block: "start" });
-          return;
-        }
-        var a = e.target.closest("a[data-goto]");
-        if (!a) return;
-        e.preventDefault();
-        goToStory(a.getAttribute("data-goto"));
       });
 
       var partMatch = /[?&]part=(\d+)/.exec(location.search || "") ||

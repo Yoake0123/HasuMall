@@ -141,7 +141,7 @@
     });
     var qs = params.toString();
     var url = location.pathname + (qs ? "?" + qs : "") + (location.hash || "");
-    if (push && url === location.href) return;
+    if (push && url === location.pathname + location.search + location.hash) return;
     try { (push ? history.pushState : history.replaceState).call(history, null, "", url); } catch (err) { /* file:// */ }
   }
   function renderLinkedCharts() {

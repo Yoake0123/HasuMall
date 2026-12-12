@@ -1,7 +1,7 @@
 # HasuMall 交接文档
 
 > 用途：在新对话里快速接手本项目。先读本文，再按最后一节的 checklist 跑一遍验证。
-> 状态基准日：2026-12-06（本文所有数字均由当日的 `tools/test-features.mjs` 与目录实查得出）。
+> 状态基准日：2026-12-12（本文所有数字均由当日 6 个 `tools/test-*.mjs` 实跑与目录实查得出）。
 > 项目根目录：`D:\作业\前端开发高阶\HasuMall`
 
 ---
@@ -29,9 +29,9 @@ HasuMall/
 ├─ visualization.html      数据可视化：4 分区 / 14 张图表（纯剧情+角色，无音乐联动）
 ├─ README.md               面向读者的说明（页面表、运行、数据管线、口径）
 ├─ css/
-│  ├─ style.css            全站样式（51KB，含首页拼图、概览轴、回到顶部、分类标题）
-│  ├─ features.css         搜索面板 / 弹窗等通用组件样式
-│  └─ visualization.css    数据页样式（锚点导航、全局期别条、自定义 tooltip）
+│  ├─ style.css            全站样式（65KB / 1804 行，含首页拼图、概览轴、回到顶部、分类标题）
+│  ├─ features.css         搜索面板 / 弹窗等通用组件样式（12KB）
+│  └─ visualization.css    数据页样式（13KB，锚点导航、全局期别条、自定义 tooltip）
 ├─ js/
 │  ├─ main.js              页面主逻辑（58KB）：角色/剧情/音乐/两个详情页渲染、URL 状态、meta
 │  ├─ features.js          搜索（Ctrl K）、页脚概览轴 page-rail、回到顶部 to-top
@@ -127,7 +127,7 @@ emotions[5]      { id,label,color }     // 例：joy 喜悦
 
 **已彻底移除**：`music` / `totals.music` 字段与音乐联动图表（用户 2026-12-06 要求删除）。测试里有断言防止回潮。
 
-搜索索引构成（`SEARCH_INDEX` 637 条）：character 12 + story 46 + music 69 + track 505；全文 `SEARCH_LINES` 54,481 行，字段 `{s,t,p}`。
+搜索索引构成（`SEARCH_INDEX` 637 条）：character 12 + story 46 + music 69 + track 505 + page 5；全文 `SEARCH_LINES` 54,481 行，字段 `{s,t,p}`。
 
 ---
 
@@ -208,23 +208,39 @@ emotions[5]      { id,label,color }     // 例：joy 喜悦
     - **交互态＋状态胶囊全绿统一**：筛选/标签/角色筛选/数据页 tab 的 active 渐变、全部 hover/focus、`::selection`、滚动条、概览轴圆点、`.tag-open`、搜索面板各态、数据页矩阵/称呼格/连线/地图/情绪卡 hover 全改莲叶绿令牌；静态白底胶囊的淡蓝描边同步扫淡绿（根因：旧蓝主题块 `.filter-bar button` border 覆盖）；顶栏改浅绿底 `rgba(238,245,233,.92)`；左上角「蓮」字圆章（`.brand-crest`）从 7 页与 CSS 全部删除；
     - 红色现存：分区标题文字（`.sd-head h1`/`.section-title`/`.sd-block-title`/`.cat-head h2`/`.sd-sec h3`/`.viz-section-head h2`）与页脚 3px 细线；
     - `test-features.mjs` = 204 条断言 FEATURES-OK；临时文件与 `.tmpfetch/` 已清理，5173 服务已停。
+13. **缺陷修复 + CSS 死代码清理（2026-12-12）**：
+    - `css/style.css` 的 `body` 背景把 `images/site-bg.jpg` 写成了相对 `css/` 的路径，浏览器按 `css/images/…` 解析 → **整站背景图 404**；改为 `../images/site-bg.jpg`；
+    - 剧情详情 `render()` 每翻一页就重新定义 `openScript / loadOther / goToStory` 并在 `root` 上再绑一次 click → 翻 N 页累加 N 个监听器；三个函数与 root 监听已提到 `initStoryDetail()` 作用域**只绑一次**（`render()` 内只留会被重建的 toggle / chips / scenes / pager 监听）；
+    - `syncUrl` 在 URL 没变时仍 `pushState`，后退栈被同一条记录塞满 → 加「与 `location.pathname + search + hash` 完全一致就早退」（`main.js` 3 处 + `visualization.js` 1 处）；
+    - `readParam` 的 `decodeURIComponent` 未保护，URL 出现 `%` 等畸形序列会抛 URIError 中断整页脚本 → 包 try/catch 返回 null（3 处）；
+    - 4 个旧 harness 的桩补齐（`Event`、同步 `setTimeout`、`window.dispatchEvent`、真实 `classList.toggle`、`history` 桩）→ **6 个 harness 全绿**（§8.1）；
+    - **CSS 死规则清理**：删除①被同选择器后续规则完全覆盖的旧主题规则（base `body` 背景、旧 `@media` 背景附件、`.nav-list a:hover/.active`、旧 `.page-hero` 背景与 `h1`/`p.desc`、`.filter-bar` 旧 hover/active、`.tl-*` 特殊篇、`a.music-card:hover`、`.sd-filter/.sd-toggle/.sd-chip/.md-track/.to-top` 旧 hover、`::selection`、滚动条 hover）②选择器已无引用的规则（`.team-sub-head .team-count/.team-sub-note`；features.css 的 `.viz-tab*/.viz-tabs/.viz-panel/.viz-grid/.viz-card-head/.viz-card-sub/.viz-chart/.viz-legend/.viz-network/.viz-note`；visualization.css 的 `html{scroll-behavior}` 与 `.viz-legend i[style*=rotate]`）③未引用令牌 `--bg` / `--paper-warm`；叶色 hex 改 `var(--leaf-*)`。style.css 1852→1804 行、features.css 418→375、visualization.css 567→564，**渲染结果不变**（被删声明原本就全部被后面的同选择器规则覆盖）。`test-features.mjs` 第 159 行断言随之改为校验 `var(--leaf-deep)` 与 `.viz-role-filter button.active`（`.viz-tab` 类在 HTML/JS 中已不存在，§7.11/§7.12 里对它的记述是历史遗留）。
 
 ---
 
 ## 8. 验证与调试
 
-### 8.1 无头测试（改完必跑）
+### 8.1 无头测试（改完必跑，6 个全绿）
 
 ```bash
-node tools/test-features.mjs      # 主回归：输出 FEATURES-OK（搜索索引/统计口径/页面接入/导航/A–F/拼图/logo）
-node tools/test-banner-probe.mjs  # 输出 BANNER-LOADING-OK
+node tools/test-features.mjs       # 主回归 204 条：搜索索引/统计口径/页面接入/导航/A–F/拼图/logo → FEATURES-OK
+node tools/test-banner-probe.mjs   # 首屏 Banner 加载策略 → BANNER-LOADING-OK
+node tools/test-story-detail.mjs   # 剧情详情渲染 + 标签配平 + file:// 翻页
+node tools/test-char-colors.mjs    # 12 张角色卡与弹窗着色
+node tools/test-music-detail.mjs   # 播放器 5 场景（可播/置灰/翻唱映射/独唱/未知 id）
+node tools/test-music-teams.mjs    # 音乐页四队分节 + #team-* 直达
 ```
 
-⚠ **已知待修**：`test-story-detail.mjs` / `test-char-colors.mjs` / `test-music-detail.mjs` / `test-music-teams.mjs` 这 4 个旧 harness 现在**报错，但原因与被测代码无关**——它们的 `vm` stub 上下文缺 `Event` 和 `setTimeout`，而 `main.js` 后来新增了 `window.dispatchEvent(new Event("site:toc"))`（概览轴重建）与弹窗焦点归还的 `setTimeout`。修法：在 createContext 的 stub 对象里补两个全局
+2026-12-12 起 6 个 harness 全部通过（此前 4 个因桩过期报错，已修好）。**`main.js` 新增全局依赖时记得同步桩**：`window.dispatchEvent(new Event("site:toc"))`（概览轴重建）、弹窗焦点归还的 `setTimeout`、`history.pushState` 都要在 `vm.createContext` 的桩里提供：
+
 ```js
-Event: class { constructor(t) { this.type = t; } }, setTimeout: () => 0
+Event: class { constructor(t) { this.type = t; } },
+setTimeout: fn => { try { fn(); } catch (e) {} return 0; },   // 断言依赖回调时用同步版
+window: { /* … */ dispatchEvent() {} },
+history: { pushState() {}, replaceState() {} },               // file:// 场景要能抛 SecurityError
 ```
-待改位置：`tools/test-story-detail.mjs:67`、`tools/test-char-colors.mjs:49`、`tools/test-music-detail.mjs:95`、`tools/test-music-teams.mjs:70`。若某个断言确实需要回调执行，再把 `setTimeout` 换成同步调用版 `fn => { try { fn(); } catch (e) {} return 0; }`。
+
+另外 `classList.toggle(c, on)` 必须是真实现（no-op 会让「标签高亮」类断言失败），事件处理器要用 `fn.call(el)` 触发（§11 坑 8）。
 
 ### 8.2 浏览器验证（用户自己看 UI，代理只做客观校验）
 
@@ -240,9 +256,10 @@ Event: class { constructor(t) { this.type = t; } }, setTimeout: () => 0
 
 | 优先级 | 事项 | 备注 |
 | --- | --- | --- |
-| 高 | 修 4 个旧测试 harness 的 stub（§8.1） | 约 5 分钟，纯测试文件 |
 | 中 | `images/banner-1.png`(3.7MB)、`banner-2.png`(2.0MB) 已无任何引用 | 删除前问用户，别自作主张 |
-| 低 | `js/stories/103011.js` 有 1 条 ≥120 字的 link note 未逐句拆分 | 其余 37 篇已带 `points`，另 8 篇文本本身够短 |
+| 中 | `fonts/ShipporiMinchoB1-Regular.ttf` 14.9MB 全量内嵌，实际只需约 400–450 个字形（标题 + JS 渲染的剧情标题） | 子集化需 fonttools 之类的工具链；改前确认用户是否接受多一个脚本 |
+| 低 | `js/search-index.js`(260KB) 每页同步加载 | 全文索引 4.4MB 已按需加载；轻量索引改懒加载会牺牲「打开即可搜」，需权衡 |
+| 低 | `js/stories/103009.js` 与 `104001.js` 各有 1 条 `links.up` 长文本（157 / 125 字）未逐句拆分 | 38/46 篇已带 `points` 数组；另 8 篇（103001–103006、103011、103014）最长字段 ≤118 字，本就无需拆 |
 | 低 | 剧情页期别标签写「103期(2023.4~2024.3)」，而首章数据 `date=2023-03-31` | 口径小瑕疵，改前确认用户想以哪个为准 |
 | 低 | 分享 meta 为静态默认值，仅详情页动态更新 | 设计如此，无需改 |
 | 不做 | 引入框架 / 打包 / 依赖 | 违反作业约束 |
@@ -285,6 +302,10 @@ Event: class { constructor(t) { this.type = t; } }, setTimeout: () => 0
 cd "D:/作业/前端开发高阶/HasuMall"
 node tools/test-features.mjs        # 期望 FEATURES-OK
 node tools/test-banner-probe.mjs    # 期望 BANNER-LOADING-OK
+node tools/test-story-detail.mjs    # 期望「story-detail 渲染校验通过」
+node tools/test-char-colors.mjs     # 期望「角色页着色校验通过」
+node tools/test-music-detail.mjs    # 期望 MUSIC-DETAIL-OK
+node tools/test-music-teams.mjs     # 期望 MUSIC-TEAMS-OK
 python -m http.server 5173          # 需要浏览器验证时；结束记得停
 ```
 
@@ -296,4 +317,4 @@ python -m http.server 5173          # 需要浏览器验证时；结束记得停
 - `docs/01-需求沟通文档.md`：需求来源、36 条决策记录（D-01~D-36）、FR/NFR 清单、变更时间线、未决项
 - `docs/02-开发流程文档.md`：流程总览、目录命名约定、数据管线三铁律、编码规范、批量作业规范、风险登记册
 - `docs/03-设计文档.md`：架构与选型、模块函数表、数据 schema、称呼抽取管线、手写 PCA、14 图表编码、设计系统、已否决方案
-- `docs/04-测试文档.md`：六层测试策略、逐 harness 断言清单、canon 校验方法、当前状态（2 绿 / 4 待修桩）、人工验收清单、缺陷记录 B-01~B-13
+- `docs/04-测试文档.md`：六层测试策略、逐 harness 断言清单、canon 校验方法、当前状态（6 绿）、人工验收清单、缺陷记录 B-01~B-19
