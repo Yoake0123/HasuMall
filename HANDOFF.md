@@ -233,6 +233,7 @@ emotions[5]      { id,label,color }     // 例：joy 喜悦
     - 日语：非「关键台词」小节里**台词式日语引号归零**（`tools/test-story-detail.mjs` + 自查脚本口径：`「」『』“”` 内含假名即算，专名白名单除外）。保留的是专名（曲名 / 队名 / 校名 / 称号 / 人名与称呼）与意象条目名，术语一律写中文（対人戦→对人情报、進路調査票→进路调查表、ビッグボイス選手権→大声选手权…）；
     - **踩坑 13 已修**：改写脚本一度把 `scenes[].part` 的空格抹掉（`Part 1`→`Part1`、`幕間`→`幕间`），而 `main.js:849` 用 `partIdx[sc.part]` 精确匹配剧本 `parts[].label` → 分节跳转静默失效、只有 200002 被断言抓到。已用 `.tmp-resync` 逐篇回正为剧本原写法，并在 harness 加**「分节可定位」**断言（46/46 通过）；
     - 复核：`node tools/build-search-index.mjs` 重建索引（637 条 / 54,481 行）后 6 个 harness 全绿；浏览器抽查 104007 / 200001 / 200002 / 105011 / 105012，分节 100% 可跳转、注记点击仍高亮定位到行。
+17. **页脚作者署名（2026-12-21，决策 D-47）**：7 个页面的 `.footer-copy` 上方新增 `.footer-author` 行 —— 「本站作者」+ 两个外链（GitHub `Yoake0123`、哔哩哔哩 `双马尾的市谷有咲`），各自带**内联 SVG 图标**（无外链图片），`target="_blank" rel="noopener"`；样式沿用页脚深蓝底 + `--gold-light` hover、下划线只在 hover 出现、焦点环与 `:active` 齐备，`prefers-reduced-motion` 降级；≤560px 时 ID 换到平台名下方（`.footer-author-link i{display:block}`）。B 站链接去掉了 `?spm_id_from=` 跟踪参数。实测 1,180px 行高 37px、375px 换行后 59px，**横向溢出 0**。
 16. **中日对照 + 原文行号 + 日文检索（2026-12-21，决策 D-43～D-46）**：
     - **语料前提**：46 组 `原文` / `译文` 行数完全相同（55,553 行），`【Part N】` 与说话人标签 0 处错位 → 中日可严格逐行配对；按原文解析出的台词行 54,481 = 现 `SEARCH_LINES` 条数，解析口径与 `parseStory()` 1:1 等价；
     - **新增 `tools/build-story-ja.mjs`** → `js/stories-ja/<ID>.js`（46 篇 / 3.17MB / 54,481 行），条目 `[原文物理行号, 日文]`；说话人不入库（生成时逐行断言与译本一致）。`--check` 只校验不写。**`js/stories/*.js` 一个字节都没进日文**，规避 §4.3 覆盖风险；
@@ -251,7 +252,7 @@ emotions[5]      { id,label,color }     // 例：joy 喜悦
 ### 8.1 无头测试（改完必跑，7 个全绿）
 
 ```bash
-node tools/test-features.mjs       # 主回归 223 条：搜索索引/统计口径/页面接入/导航/A–F/拼图/logo/中日对照与行号 → FEATURES-OK
+node tools/test-features.mjs       # 主回归 231 条：搜索索引/统计口径/页面接入/导航/A–F/拼图/logo/中日对照与行号/页脚作者 → FEATURES-OK
 node tools/test-banner-probe.mjs   # 首屏 Banner 加载策略 → BANNER-LOADING-OK
 node tools/test-story-detail.mjs   # 剧情详情渲染 + 标签配平 + 行号锚点 + file:// 翻页
 node tools/test-story-ja.mjs     # 中日逐行对齐 + 原文行号口径 + 假名折叠 → STORY-JA-OK
@@ -352,4 +353,4 @@ python -m http.server 5173          # 需要浏览器验证时；结束记得停
 - `docs/01-需求沟通文档.md`：需求来源、41 条决策记录（D-01~D-41）、FR/NFR 清单、变更时间线、未决项
 - `docs/02-开发流程文档.md`：流程总览、目录命名约定、数据管线三铁律、编码规范、批量作业规范、风险登记册
 - `docs/03-设计文档.md`：架构与选型、模块函数表、数据 schema、称呼抽取管线、手写 PCA、14 图表编码、设计系统、已否决方案
-- `docs/04-测试文档.md`：六层测试策略、逐 harness 断言清单（223 条主回归）、canon 校验方法、当前状态（7 绿）、人工验收清单、缺陷记录 B-01~B-31
+- `docs/04-测试文档.md`：六层测试策略、逐 harness 断言清单（231 条主回归）、canon 校验方法、当前状态（7 绿）、人工验收清单、缺陷记录 B-01~B-31

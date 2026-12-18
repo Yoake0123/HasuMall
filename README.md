@@ -15,7 +15,7 @@
 | `music-detail.html?id=...` | 发行详情：曲目表与本地音频播放器 |
 | `visualization.html` | 数据可视化：对话、主题、角色共 14 张图表 |
 
-全站通用：搜索（`Ctrl K`，可检索日文原文台词）、回到顶部、右侧概览轴（区块 ≥ 3 时出现）、移动端导航。
+全站通用：搜索（`Ctrl K`，可检索日文原文台词）、回到顶部、右侧概览轴（区块 ≥ 3 时出现）、移动端导航、页脚作者署名（GitHub / 哔哩哔哩外链）。
 
 ## 目录
 
@@ -63,7 +63,7 @@ node tools/build-analytics.mjs
 ## 测试
 
 ```bash
-node tools/test-features.mjs        # FEATURES-OK：搜索索引、统计口径、页面接入、视觉令牌（223 条）
+node tools/test-features.mjs        # FEATURES-OK：搜索索引、统计口径、页面接入、视觉令牌（231 条）
 node tools/test-banner-probe.mjs    # BANNER-LOADING-OK：首屏与懒加载
 node tools/test-story-detail.mjs    # 剧情详情渲染（46 篇全量）、标签配平、分节可定位、行号锚点、file:// 翻页
 node tools/test-story-ja.mjs        # STORY-JA-OK：中日逐行对齐、原文行号口径、3,891 处引用可命中、假名折叠（25 条）

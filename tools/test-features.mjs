@@ -136,6 +136,20 @@ for (const page of allPages) {
   const footer = /<nav class="footer-links"[\s\S]*?<\/nav>/.exec(html);
   ok(footer && ["index.html", "characters.html", "story.html", "music.html", "visualization.html"]
     .every(href => footer[0].includes('href="' + href + '"')), page + " 页脚统一 5 项");
+  // 页脚作者署名：GitHub 与哔哩哔哩两个外链，必须 noopener 且带图标
+  const author = /<div class="footer-author">([\s\S]*?)<\/div>\s*<div class="footer-copy">/.exec(html);
+  ok(author && (author[1].match(/class="footer-author-link"/g) || []).length === 2 &&
+    author[1].includes('href="https://github.com/Yoake0123"') &&
+    author[1].includes('href="https://space.bilibili.com/343170910"') &&
+    (author[1].match(/target="_blank" rel="noopener"/g) || []).length === 2 &&
+    (author[1].match(/<svg /g) || []).length === 2 &&
+    author[1].includes("Yoake0123") && author[1].includes("双马尾的市谷有咲"), page + " 页脚作者双链接齐备");
+}
+{
+  const css = read("css/style.css");
+  ok(/\.footer-author\s*\{[^}]*flex-wrap: wrap/.test(css) && css.includes(".footer-author-link:hover") &&
+    css.includes(".footer-author-link:focus-visible") && css.includes(".footer-author-link:active"),
+    "作者署名行有换行、hover、焦点环与按压态");
 }
 ok(!/<p class="desc">[\s\S]{0,120}<br>/.test(read("characters.html") + read("story.html") + read("music.html")), "首屏文案无硬换行");
 ok(read("css/style.css").includes("text-wrap: balance"), "首屏文案宽度自适应");
