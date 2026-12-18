@@ -1,6 +1,7 @@
 // 生成全站搜索数据：
 //   js/search-index.js  轻量索引（角色 / 剧情 / 发行 / 曲目 / 页面）
-//   js/search-fulltext.js  可选全文台词索引（约 3.5 MB，首次深搜时按需加载）
+//   js/search-fulltext.js  可选全文台词索引（中译 + 日文原文 + 原文行号，约 8 MB，首次深搜时按需加载）
+// 依赖：js/stories-ja/<ID>.js（先运行 node tools/build-story-ja.mjs）
 // 运行：node tools/build-search-index.mjs
 import fs from "fs";
 import path from "path";
@@ -103,15 +104,22 @@ write("js/search-index.js",
   "// 自动生成：全站轻量搜索索引。运行 node tools/build-search-index.mjs 更新。\n" +
   "window.SEARCH_INDEX = " + JSON.stringify(index) + ";\n");
 
-/* 全文台词索引（可选加载） */
+/* 全文台词索引（可选加载）：中译 + 日文原文 + 原文物理行号 */
 const lines = [];
 stories.forEach(it => {
   const page = loadWindow("js/stories/" + it.id + ".js").STORY_PAGE;
+  const ja = loadWindow("js/stories-ja/" + it.id + ".js").STORY_JA;
+  if (!ja || ja.id !== it.id) throw new Error(it.id + " 日文原文缺失，请先运行 node tools/build-story-ja.mjs");
+  if (ja.parts.length !== page.parts.length) throw new Error(it.id + " 中日分节数不一致");
   (page.parts || []).forEach((part, pi) => {
-    (part.lines || []).forEach(line => {
+    const jaPart = ja.parts[pi];
+    if (jaPart.label !== part.label) throw new Error(it.id + " 第 " + (pi + 1) + " 节分节名不一致：" + part.label + " / " + jaPart.label);
+    (part.lines || []).forEach((line, li) => {
       const text = line[1] || "";
       if (!text) return;
-      lines.push({ s: page.id, p: pi, sp: line[0] || "", t: text });
+      const src = jaPart.lines[li];
+      if (!src) throw new Error(it.id + " 第 " + (pi + 1) + " 节第 " + (li + 1) + " 句缺原文");
+      lines.push({ s: page.id, p: pi, n: src[0], sp: line[0] || "", t: text, j: src[1] || "" });
     });
   });
 });

@@ -72,7 +72,7 @@ function runDetail(id, throwHistory) {
   ctx.global = ctx; ctx.self = window;
   vm.runInContext(read("js/main.js"), ctx);
   (docListeners["DOMContentLoaded"] || []).forEach(fn => fn());
-  return { html: root._html, root, scripts: createdScripts };
+  return { html: root._html, root, byId, scripts: createdScripts };
 }
 
 /* 标签配平检查 */
@@ -92,8 +92,14 @@ function tagBalance(html) {
 }
 
 let fail = 0;
-for (const id of ["103001", "102001", "105012", "200002"]) {
-  const { html } = runDetail(id);
+const ALL = fs.readdirSync(path.join(ROOT, "js/stories")).filter(f => f.endsWith(".js")).map(f => f.slice(0, -3));
+const VERBOSE = process.argv.includes("--verbose");
+for (const id of ALL) {
+  const { html, byId } = runDetail(id);
+  // 模拟点击「展开全文剧本」：openScript 会按需注入 js/stories-ja/<id>.js 并重排正文
+  byId["sd-script-body"].hidden = true;
+  byId["sd-toggle"].fire("click", { target: byId["sd-toggle"], preventDefault() {} });
+  const bodyHtml = byId["sd-script-body"]._html || "";
   const checks = [
     ["非空", html.length > 1000],
     ["标题区", html.includes("sd-head") && html.includes("sd-meta")],
@@ -101,8 +107,20 @@ for (const id of ["103001", "102001", "105012", "200002"]) {
     ["剧本区", html.includes("sd-script-body") && html.includes("sd-toggle")],
     ["翻页", html.includes("sd-pager")],
     // 注记按钮的属性必须正确闭合，且行号锚点写作 data-part / data-line 两个属性
-    ["注记属性闭合", /data-part="\d+"( data-line="\d+-\d+")? title="/.test(html) && !/data-part="\d+ data-line/.test(html)],
-    ["台词行带锚点", html.includes('class="sd-line" data-line="') || html.includes('data-line="0-0"')],
+    ["注记属性闭合", /data-part="\d+"( data-line="\d+")? title="/.test(html) && !/data-part="\d+ data-line/.test(html)],
+    // 场景推进：每个分节胶囊都必须能定位（sc.part 与 parts[].label 逐字一致，否则退化成不可点的 span）
+    ["分节可定位", (() => {
+      const scenes = (html.match(/<li class="sd-scene"/g) || []).length;
+      const jumpable = (html.match(/class="sd-scene-part" data-part="/g) || []).length;
+      return scenes === jumpable;
+    })()],
+    // 展开后：原文物理行号 + 日文原文都到位（js/stories-ja/ 同步注入）
+    ["台词行带行号", /class="sd-line[^"]*" data-line="\d+">/.test(bodyHtml)],
+    ["行号可见", /class="sd-line-no">\d+</.test(bodyHtml)],
+    ["日文原文可见", /class="ja" lang="ja">/.test(bodyHtml)],
+    ["行号非旧口径", !/data-line="\d+-\d+"/.test(bodyHtml)],
+    ["语言开关", html.includes('id="sd-lang"') && (html.match(/data-lang="/g) || []).length === 3],
+    ["场景行号可点", !html.includes('class="sd-scene-refs"') || /class="sd-scene-refs"><button type="button" class="sd-ref sd-ref-btn" data-part="\d+" data-line="\d+"/.test(html)],
     ["配平", tagBalance(html) === "ok"],
     // 12 名主要角色的名牌必须带内联代表色（未着色形态 = spk-xx">名字<）
     ["主角无漏色", !new RegExp('spk spk-\\w+">(日野下花帆|花帆|乙宗梢|梢|百生吟子|吟子|村野さやか|さやか|夕霧綴理|綴理|徒町小鈴|小鈴|大沢瑠璃乃|瑠璃乃|藤島慈|慈|安養寺姫芽|姫芽|セラス|桂城泉|泉|大賀美沙知|沙知)</span>').test(html)],
@@ -115,8 +133,9 @@ for (const id of ["103001", "102001", "105012", "200002"]) {
   ];
   const bad = checks.filter(c => !c[1]);
   if (bad.length) { fail++; console.log(id, "FAIL:", bad.map(b => b[0] + (b[0] === "配平" ? " " + tagBalance(html) : "")).join(" | ")); }
-  else console.log(id, "ok", "(", (html.length / 1024).toFixed(1), "KB )");
+  else if (VERBOSE) console.log(id, "ok", "(", (html.length / 1024).toFixed(1), "KB )");
 }
+console.log("渲染全部", ALL.length, "篇：", fail ? "有失败" : "全部通过");
 
 /* 无 id 参数时给出提示页 */
 const htmlNoId = runDetail("").html;

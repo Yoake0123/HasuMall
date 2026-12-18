@@ -10,12 +10,12 @@
 | `index.html` | 首页：轮播、学院介绍、栏目入口、四支小队 |
 | `characters.html` | 角色图鉴：小队筛选、角色弹窗 |
 | `story.html` | 剧情时间线：46 篇活动记录，按期别筛选 |
-| `story-detail.html?id=105012` | 单篇详情：分话精读 + 中文译本全文 |
+| `story-detail.html?id=105012` | 单篇详情：分话精读 + 中日对照全文（可切「中日对照 / 仅中文 / 仅日文」，每句标原文行号） |
 | `music.html` | 音乐作品：按发行体系分类 |
 | `music-detail.html?id=...` | 发行详情：曲目表与本地音频播放器 |
 | `visualization.html` | 数据可视化：对话、主题、角色共 14 张图表 |
 
-全站通用：搜索（`Ctrl K`）、回到顶部、右侧概览轴（区块 ≥ 3 时出现）、移动端导航。
+全站通用：搜索（`Ctrl K`，可检索日文原文台词）、回到顶部、右侧概览轴（区块 ≥ 3 时出现）、移动端导航。
 
 ## 目录
 
@@ -23,6 +23,7 @@
 css/                 样式（style / features / visualization）
 js/                  页面脚本与生成的数据
 js/stories/          46 篇剧情数据（window.STORY_PAGE）
+js/stories-ja/       46 篇日文原文（window.STORY_JA，含原文物理行号）
 tools/               数据生成与校验脚本（Node）
 images/              图片与 favicon
 LLLLstories/         原始语料：目录、译文、分话精读
@@ -43,13 +44,16 @@ python -m http.server 5173
 Node 20.11+（脚本使用 `import.meta.dirname`）。原始语料位于 `LLLLstories/`。
 
 ```bash
-# 1. 剧情单篇数据 → js/stories/*.js
+# 1. 剧情单篇数据 → js/stories/*.js（⚠ 会覆盖手工精读，见 HANDOFF §4.3）
 node tools/build-story-data.mjs
 
-# 2. 全站搜索索引 → js/search-index.js（轻量）+ js/search-fulltext.js（按需加载）
+# 2. 日文原文 + 原文行号 → js/stories-ja/*.js（--check 只校验不写）
+node tools/build-story-ja.mjs
+
+# 3. 全站搜索索引 → js/search-index.js（轻量）+ js/search-fulltext.js（按需加载，含日文原文）
 node tools/build-search-index.mjs
 
-# 3. 可视化统计 → js/analytics-data.js
+# 4. 可视化统计 → js/analytics-data.js
 node tools/build-analytics.mjs
 ```
 
@@ -59,9 +63,10 @@ node tools/build-analytics.mjs
 ## 测试
 
 ```bash
-node tools/test-features.mjs        # FEATURES-OK：搜索索引、统计口径、页面接入、视觉令牌（218 条）
+node tools/test-features.mjs        # FEATURES-OK：搜索索引、统计口径、页面接入、视觉令牌（223 条）
 node tools/test-banner-probe.mjs    # BANNER-LOADING-OK：首屏与懒加载
-node tools/test-story-detail.mjs    # 剧情详情渲染、标签配平、file:// 翻页
+node tools/test-story-detail.mjs    # 剧情详情渲染（46 篇全量）、标签配平、分节可定位、行号锚点、file:// 翻页
+node tools/test-story-ja.mjs        # STORY-JA-OK：中日逐行对齐、原文行号口径、3,891 处引用可命中、假名折叠（25 条）
 node tools/test-char-colors.mjs     # 12 张角色卡与弹窗的代表色取色
 node tools/test-music-detail.mjs    # MUSIC-DETAIL-OK：播放器 5 个场景
 node tools/test-music-teams.mjs     # MUSIC-TEAMS-OK：音乐页小队分节
@@ -75,6 +80,8 @@ node tools/test-music-teams.mjs     # MUSIC-TEAMS-OK：音乐页小队分节
 
 - 称呼矩阵只统计单人台词中的直接称呼；合词、独白与代词不计入。
 - 同一名字的汉字 / 假名 / 简体写法会合并为一个词条；固定昵称与带尾缀称呼单独统计。
-- 全文搜索索引约 4 MB，首次点击“搜索剧情全文”时才加载。
+- **原文行号是全站唯一引用口径**：正文每句左侧的行号 = `LLLLstories/原文/<篇名>.txt` 的物理行号（文件头占第 1–7 行，Part 1 首句为第 8 行）。分话精读里的「第 N 行」按此定位，中日译文逐行严格对齐（46 篇 / 55,553 行实测 0 错位）。
+- 日文原文与行号放在 `js/stories-ja/`，展开剧本时按需注入；载入失败会提示并回落为纯中文（无行号），不影响阅读。
+- 全文搜索索引约 8 MB（中译 + 日文原文 + 原文行号），首次点击“搜索剧情全文”时才加载；检索前对假名做清浊音与片假名折叠，`ワタシ / わたし`、`ライブ / らいふ` 互为同形。
 - 数据可视化页的期别筛选会写入 URL（`?role=` / `?dialogue=` / `?chord=` / `?team=`），可分享与后退恢复。
 - 分享 meta 为静态默认值；详情页载入后会用作品标题更新 `og:title` / `og:description`。

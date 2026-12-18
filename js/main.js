@@ -187,12 +187,6 @@
     return '<span class="tchip tchip-' + teamKey(name) + '">' + esc(name) + "</span>";
   }
 
-  // 台词行的匹配键：去掉空白与标点，只留文字本身
-  function lineKey(s) {
-    return String(s == null ? "" : s)
-      .replace(/[\s　“”"'‘’「」『』（）()、。，,.!?！？…～~—-]/g, "");
-  }
-
   function portraitImg(c, alt) {
     if (!c.portrait) return "";
     return '<img alt="' + esc(alt) + '" src="' + esc(c.portrait) + '" loading="lazy" decoding="async">';
@@ -691,6 +685,111 @@
       body.hidden = false;
       chips.hidden = false;
       toggle.textContent = "收起全文剧本";
+      ensureJa();
+    }
+
+    /* ---------- 日文原文 + 原文物理行号（按需载入 js/stories-ja/） ----------
+       行号与原文同属一个文件：中文视图也要显示行号（精读小字的定位口径），
+       所以展开剧本就载入，未按语言切换区分是否请求。 */
+    var pageData = null;
+    var langMode = "both";
+    var jaData = null;     // { id, cell: { "节-句": [行号, 原文] }, at: { 行号: "节-句" } }
+    var jaState = "idle";  // idle | loading | ready | failed
+    var jaWaiters = [];
+
+    function jaNote(text) {
+      var el = document.getElementById("sd-lang-note");
+      if (el) el.textContent = text || "";
+    }
+    function jaFlush() {
+      var w = jaWaiters;
+      jaWaiters = [];
+      for (var i = 0; i < w.length; i++) { try { w[i](); } catch (err) { /* 单个回调失败不阻断其余 */ } }
+    }
+    function ensureJa(after) {
+      if (typeof after === "function") jaWaiters.push(after);
+      if (jaState === "ready" || jaState === "loading") { if (jaState === "ready") jaFlush(); return; }
+      jaState = "loading";
+      var s = document.createElement("script");
+      s.src = "js/stories-ja/" + currentId + ".js";
+      s.onload = function () {
+        var d = window.STORY_JA;
+        if (!d || d.id !== currentId) { jaFail(); return; }
+        var cell = {}, at = {};
+        (d.parts || []).forEach(function (pt, i) {
+          (pt.lines || []).forEach(function (l, j) { cell[i + "-" + j] = l; if (at[l[0]] == null) at[l[0]] = i + "-" + j; });
+        });
+        jaData = { id: d.id, cell: cell, at: at };
+        jaState = "ready";
+        jaNote("");
+        renderScriptBody();
+        jaFlush();
+      };
+      s.onerror = jaFail;
+      document.body.appendChild(s);
+    }
+    function jaFail() {
+      jaState = "failed";
+      jaData = null;
+      // 缺原文时行号也无从谈起：仅日文视图没有内容，直接回落到仅中文
+      if (langMode === "ja") setLang("zh", true);
+      else renderScriptBody();
+      jaNote("未能载入 js/stories-ja/，行号与日文原文暂不可用");
+      jaFlush();
+    }
+
+    function langBarHtml() {
+      return [["both", "中日对照"], ["zh", "仅中文"], ["ja", "仅日文"]].map(function (v) {
+        return '<button type="button" data-lang="' + v[0] + '" aria-pressed="' +
+          (v[0] === langMode ? "true" : "false") + '"' + (v[0] === langMode ? ' class="active"' : "") +
+          ">" + v[1] + "</button>";
+      }).join("");
+    }
+    function scriptTitle() {
+      return langMode === "ja" ? "日文原文全文" : langMode === "zh" ? "中文译本全文" : "中日对照全文";
+    }
+    function setLang(v, silent) {
+      if (v !== "both" && v !== "zh" && v !== "ja") return;
+      langMode = v;
+      var sec = document.getElementById("sd-script");
+      if (sec) sec.className = "sd-script lang-" + v;
+      var bar = document.getElementById("sd-lang");
+      if (bar) bar.innerHTML = langBarHtml();
+      var title = document.getElementById("sd-script-title");
+      var name = scriptTitle();
+      if (title) title.textContent = name;
+      if (sec && sec.setAttribute) sec.setAttribute("data-toc", name);
+      if (v !== "zh") ensureJa(); else if (jaState === "failed" && !silent) jaNote("");
+      if (!silent) window.dispatchEvent(new Event("site:toc"));
+    }
+
+    function lineNum(ref) {
+      var m = /^第 ?(\d+)/.exec(String(ref || "").trim());
+      return m ? m[1] : null;
+    }
+    function renderScriptBody() {
+      var body = document.getElementById("sd-script-body");
+      if (!body || !pageData) return;
+      body.innerHTML = scriptBodyHtml(pageData);
+    }
+    function scriptBodyHtml(p) {
+      return p.parts.map(function (pt, i) {
+        return '<section class="sd-part" id="part-' + i + '">' +
+          '<h3 class="sd-part-title">【' + esc(pt.label) + '】</h3>' +
+          pt.lines.map(function (l, j) {
+            var tk = SPEAKER_TEAM[l[0]] || "gen";
+            var scol = SPEAKER_COLOR[l[0]] || "";
+            var spkStyle = scol ? ' style="background:' + scol + ";color:" + inkOn(scol) + '"' : "";
+            var cell = jaData ? jaData.cell[i + "-" + j] : null;
+            return '<div class="sd-line' + (l[0] === "独白" ? " line-monologue" : "") + '"' +
+              (cell ? ' data-line="' + cell[0] + '"' : "") + ">" +
+              '<span class="sd-line-no">' + (cell ? cell[0] : "") + "</span>" +
+              '<span class="spk spk-' + tk + '"' + spkStyle + ">" + esc(l[0]) + "</span>" +
+              '<span class="sd-line-body"><span class="txt">' + esc(l[1]) + "</span>" +
+              (cell ? '<span class="ja" lang="ja">' + esc(cell[1]) + "</span>" : "") +
+              "</span></div>";
+          }).join("") + "</section>";
+      }).join("");
     }
 
     function loadFail(other) {
@@ -745,15 +844,19 @@
       if (ref) {
         e.preventDefault();
         openScript();
+        var pi = ref.getAttribute("data-part");
         var line = ref.getAttribute("data-line");
-        var spot = line == null ? null : root.querySelector('.sd-line[data-line="' + line + '"]');
-        if (!spot) spot = document.getElementById("part-" + ref.getAttribute("data-part"));
-        if (!spot) return;
-        spot.scrollIntoView({ behavior: "smooth", block: line == null ? "start" : "center" });
-        if (line != null) {
-          spot.classList.add("sd-line-hit");
-          setTimeout(function () { spot.classList.remove("sd-line-hit"); }, 1800);
-        }
+        // 行号来自 js/stories-ja/，未载入时先取数据再定位；拿不到就退回分节头
+        ensureJa(function () {
+          var spot = line == null ? null : root.querySelector('.sd-line[data-line="' + line + '"]');
+          if (!spot) spot = document.getElementById("part-" + pi);
+          if (!spot || !spot.scrollIntoView) return;
+          spot.scrollIntoView({ behavior: "smooth", block: line == null ? "start" : "center" });
+          if (line != null && spot.classList) {
+            spot.classList.add("sd-line-hit");
+            setTimeout(function () { spot.classList.remove("sd-line-hit"); }, 1800);
+          }
+        });
         return;
       }
       var a = e.target.closest("a[data-goto]");
@@ -764,6 +867,8 @@
 
     function render(p) {
       currentId = p.id;
+      if (!jaData || jaData.id !== p.id) { jaData = null; jaState = "idle"; jaWaiters = []; }
+      pageData = p;
       var idx = STORY_ORDER.indexOf(p.id);
       var prev = idx > 0 ? STORY_ORDER[idx - 1] : null;
       var next = idx >= 0 && idx < STORY_ORDER.length - 1 ? STORY_ORDER[idx + 1] : null;
@@ -775,43 +880,23 @@
       var partIdx = {};
       p.parts.forEach(function (pt, i) { partIdx[pt.label] = i; });
 
-      // 台词文本 → 「分节-序号」：注记写着「第 N 行」，就该定位到那一行而不是分节头
-      var lineAt = {}, lineHead = {};
-      p.parts.forEach(function (pt, i) {
-        (pt.lines || []).forEach(function (l, j) {
-          var key = lineKey(l[1]);
-          if (!key) return;
-          if (lineAt[key] == null) lineAt[key] = i + "-" + j;
-          if (lineHead[key.slice(0, 12)] == null) lineHead[key.slice(0, 12)] = i + "-" + j;
-        });
-      });
-      function locateLine(text) {
-        var key = lineKey(text);
-        if (!key) return null;
-        if (lineAt[key] != null) return lineAt[key];
-        if (lineHead[key.slice(0, 12)] != null) return lineHead[key.slice(0, 12)];
-        // 「……／……」这类跨行引文，用第一段再试
-        var seg = lineKey(String(text || "").split("／")[0]);
-        if (seg && lineAt[seg] != null) return lineAt[seg];
-        if (seg && lineHead[seg.slice(0, 12)] != null) return lineHead[seg.slice(0, 12)];
-        return null;
-      }
-
       function actorPill(name) {
         var c = SPEAKER_COLOR[name] || "";
         return '<span class="sd-actor"' + (c ? ' style="background:' + c + ";color:" + inkOn(c) + '"' : "") +
           ">" + esc(name) + "</span>";
       }
+      // 「第 N 行」是全站唯一引用口径：按钮带物理行号，由 .sd-line[data-line] 精确命中
+      function jumpHtml(partLabel, refText, cls) {
+        var pi = partIdx[partLabel];
+        if (pi == null) return '<span class="sd-ref">' + esc(refText) + "</span>";
+        var n = lineNum(refText);
+        return '<button type="button" class="' + (cls || "sd-ref sd-ref-btn") + '" data-part="' + pi + '"' +
+          (n == null ? "" : ' data-line="' + n + '"') +
+          ' title="在全文剧本中定位到 ' + esc(refText) + '">' + esc(refText) + "</button>";
+      }
       function refHtml(r) {
         if (!r || !r.ref) return "";
-        var pi = r.part != null ? partIdx[r.part] : null;
-        if (pi != null) {
-          var li = locateLine(r.zh);
-          return '<button type="button" class="sd-ref sd-ref-btn" data-part="' + pi + '"' +
-            (li == null ? "" : ' data-line="' + li + '"') +
-            ' title="在全文剧本中定位到 ' + esc(r.part) + '">' + esc(r.ref) + "</button>";
-        }
-        return '<span class="sd-ref">' + esc(r.ref) + "</span>";
+        return jumpHtml(r.part, r.ref);
       }
       function filterBar(values) {
         return '<div class="sd-filter">' +
@@ -848,19 +933,24 @@
             '<ol class="sd-scenes">' + sec.scenes.map(function (sc) {
               var pi = partIdx[sc.part];
               var label = sc.label || sc.part;
+              // 分节名与每条「第 N 行」各自是按钮：整卡做成按钮会让行号引用无法点击
               var refs = (sc.refs || []).length
-                ? '<span class="sd-ref">' + sc.refs.map(esc).join(" · ") + "</span>" : "";
+                ? '<span class="sd-scene-refs">' + sc.refs.map(function (rr) {
+                    return jumpHtml(sc.part, rr);
+                  }).join('<span class="sd-ref-sep"> · </span>') + "</span>"
+                : "";
               var body = sc.points && sc.points.length
                 ? '<span class="sd-points sd-points-inline">' + sc.points.map(function (p) {
                     return '<span class="sd-point">' + richText(p) + "</span>";
                   }).join("") + "</span>"
                 : '<span class="sd-scene-text">' + richText(sc.text) + "</span>";
-              return "<li><button type=\"button\" class=\"sd-scene\"" +
-                (pi == null ? "" : ' data-part="' + pi + '"') +
-                ' title="展开全文剧本并定位到 ' + esc(sc.part) + '">' +
-                '<span class="sd-scene-part">' + esc(label) + "</span>" +
+              return '<li class="sd-scene"' + (pi == null ? "" : ' data-part="' + pi + '"') + ">" +
+                (pi == null
+                  ? '<span class="sd-scene-part">' + esc(label) + "</span>"
+                  : '<button type="button" class="sd-scene-part" data-part="' + pi + '"' +
+                    ' title="展开全文剧本并定位到 ' + esc(sc.part) + '">' + esc(label) + "</button>") +
                 '<span class="sd-scene-body">' + body + refs + "</span>" +
-                "</button></li>";
+                "</li>";
             }).join("") + "</ol>" + fullBlock(sec) + "</div>";
         }
         if (sec.quotes && sec.quotes.length) {
@@ -984,19 +1074,6 @@
           fallbackBody + fullBlock(sec) + "</div>";
       }).join("");
 
-      var partsHtml = p.parts.map(function (pt, i) {
-        return '<section class="sd-part" id="part-' + i + '">' +
-          '<h3 class="sd-part-title">【' + esc(pt.label) + '】</h3>' +
-          pt.lines.map(function (l, j) {
-            var tk = SPEAKER_TEAM[l[0]] || "gen";
-            var scol = SPEAKER_COLOR[l[0]] || "";
-            var spkStyle = scol ? ' style="background:' + scol + ";color:" + inkOn(scol) + '"' : "";
-            return '<div class="sd-line' + (l[0] === "独白" ? " line-monologue" : "") + '" data-line="' + i + "-" + j + '">' +
-              '<span class="spk spk-' + tk + '"' + spkStyle + ">" + esc(l[0]) + "</span>" +
-              '<span class="txt">' + esc(l[1]) + "</span></div>";
-          }).join("") + "</section>";
-      }).join("");
-
       root.innerHTML = back +
         '<header class="sd-head">' +
           '<div class="sd-era">' + esc(p.eraLabel) + '<span class="sd-id">No.' + esc(p.id) + "</span></div>" +
@@ -1011,16 +1088,18 @@
           "</div>" +
         "</header>" +
         '<section class="sd-note">' +
-          '<h2 class="sd-block-title">分话精读<span class="sd-block-sub">译本正文见下方展开</span></h2>' +
+          '<h2 class="sd-block-title">分话精读<span class="sd-block-sub">对照正文见下方展开</span></h2>' +
           noteHtml +
         "</section>" +
-        '<section class="sd-script" id="sd-script" data-toc="中文译本全文">' +
+        '<section class="sd-script lang-' + langMode + '" id="sd-script" data-toc="' + scriptTitle() + '">' +
           '<div class="sd-script-bar">' +
-            '<h2 class="sd-block-title">中文译本全文</h2>' +
-            '<button class="sd-toggle" id="sd-toggle" type="button">展开全文剧本（' + p.lineCount + " 行）</button>" +
+            '<h2 class="sd-block-title" id="sd-script-title">' + scriptTitle() + "</h2>" +
+            '<span class="sd-lang" id="sd-lang" role="group" aria-label="显示语言">' + langBarHtml() + "</span>" +
+            '<button class="sd-toggle" id="sd-toggle" type="button">展开全文剧本（' + p.lineCount + " 句）</button>" +
           "</div>" +
+          '<div class="sd-lang-note" id="sd-lang-note"></div>' +
           '<div class="sd-chips" id="sd-chips" hidden>' + nav + "</div>" +
-          '<div id="sd-script-body" hidden>' + partsHtml + "</div>" +
+          '<div id="sd-script-body" hidden>' + scriptBodyHtml(p) + "</div>" +
         "</section>" +
         '<nav class="sd-pager">' +
           (prev ? '<a href="story-detail.html?id=' + prev + '" data-goto="' + prev + '">← 上一话 ' + prev + "</a>" : "<span></span>") +
@@ -1028,7 +1107,7 @@
         "</nav>";
 
       setPageMeta(p.titleZh + " | 蓮ノ空モール",
-        "No." + p.id + " · " + p.titleJa + "｜" + p.lineCount + " 句台词，含分话精读与中文译本全文。");
+        "No." + p.id + " · " + p.titleJa + "｜" + p.lineCount + " 句台词，含分话精读与中日对照全文（原文按档案行号标注）。");
 
       var body = document.getElementById("sd-script-body");
       var chips = document.getElementById("sd-chips");
@@ -1037,9 +1116,16 @@
         if (body.hidden) { openScript(); }
         else {
           body.hidden = true; chips.hidden = true;
-          toggle.textContent = "展开全文剧本（" + p.lineCount + " 行）";
+          toggle.textContent = "展开全文剧本（" + p.lineCount + " 句）";
           toggle.scrollIntoView({ block: "center" });
         }
+      });
+      var langEl = document.getElementById("sd-lang");
+      if (langEl) langEl.addEventListener("click", function (e) {
+        var b = e.target.closest ? e.target.closest("button[data-lang]") : null;
+        if (!b || !b.getAttribute) return;
+        var v = b.getAttribute("data-lang");
+        if (v) setLang(v);
       });
       chips.addEventListener("click", function (e) {
         var a = e.target.closest(".sd-chip");
@@ -1051,7 +1137,8 @@
       });
       var scenesEl = root.querySelector(".sd-scenes");
       if (scenesEl) scenesEl.addEventListener("click", function (e) {
-        var btn = e.target.closest(".sd-scene");
+        if (e.target.closest(".sd-ref-btn")) return; // 行号引用交给 root 的委托处理，避免二次跳转
+        var btn = e.target.closest(".sd-scene-part");
         if (!btn || !btn.getAttribute("data-part")) return;
         openScript();
         var t = document.getElementById("part-" + btn.getAttribute("data-part"));
@@ -1069,15 +1156,23 @@
 
       var partMatch = /[?&]part=(\d+)/.exec(location.search || "") ||
         /^#part-(\d+)$/.exec(location.hash || "");
-      if (partMatch) {
-        var partNo = parseInt(partMatch[1], 10);
-        if (partNo >= 0 && partNo < p.parts.length) {
-          openScript();
+      var lineMatch = /[?&]line=(\d+)/.exec(location.search || "");
+      if (partMatch || lineMatch) {
+        openScript();
+        // 行号在 js/stories-ja/ 里，必须等它到位再定位，否则只能退回分节头
+        ensureJa(function () {
           setTimeout(function () {
-            var partEl = document.getElementById("part-" + partNo);
-            if (partEl) partEl.scrollIntoView({ block: "start" });
+            var spot = lineMatch ? root.querySelector('.sd-line[data-line="' + lineMatch[1] + '"]') : null;
+            if (!spot && partMatch) spot = document.getElementById("part-" + partMatch[1]);
+            if (!spot || !spot.scrollIntoView) return;
+            // 深链要一步到位：html 的 scroll-behavior:smooth 会接管 auto，后台标签里平滑滚动还不推进
+            spot.scrollIntoView({ behavior: "instant", block: lineMatch ? "center" : "start" });
+            if (lineMatch && spot.classList) {
+              spot.classList.add("sd-line-hit");
+              setTimeout(function () { spot.classList.remove("sd-line-hit"); }, 1800);
+            }
           }, 60);
-        }
+        });
       }
       window.dispatchEvent(new Event("site:toc"));
     }

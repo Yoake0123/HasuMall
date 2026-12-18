@@ -23,7 +23,7 @@ HasuMall/
 ├─ index.html              首页：轮播、学院介绍、4 个栏目入口卡、四支小队
 ├─ characters.html         角色图鉴：12 人卡片 + 小队筛选 + 详情弹窗
 ├─ story.html              剧情时间线：46 篇活动记录，按期别筛选（内嵌 JSON 清单）
-├─ story-detail.html       单篇详情：分话精读（结构化）+ 中文译本全文
+├─ story-detail.html       单篇详情：分话精读（结构化）+ 中日对照全文（三态切换 + 原文行号）
 ├─ music.html              音乐作品：11 分类 / 69 张发行，卡片进详情
 ├─ music-detail.html       发行详情：信息面板 + 吸底播放器 + 曲目表
 ├─ visualization.html      数据可视化：4 分区 / 14 张图表（纯剧情+角色，无音乐联动）
@@ -33,7 +33,7 @@ HasuMall/
 │  ├─ features.css         搜索面板 / 弹窗等通用组件样式（12KB / 381 行）
 │  └─ visualization.css    数据页样式（13KB / 567 行，锚点导航、全局期别条、自定义 tooltip）
 ├─ js/
-│  ├─ main.js              页面主逻辑（61KB / 1353 行）：角色/剧情/音乐/两个详情页渲染、URL 状态、meta
+│  ├─ main.js              页面主逻辑（66KB / 1447 行）：角色/剧情/音乐/两个详情页渲染、URL 状态、meta
 │  ├─ features.js          搜索（Ctrl K）、页脚概览轴 page-rail、回到顶部 to-top
 │  ├─ visualization.js     数据页 14 张图表 + 全局期别联动 + tooltip 系统
 │  ├─ characters-data.js   12 位角色（手写，含官方代表色）
@@ -42,8 +42,9 @@ HasuMall/
 │  ├─ music-covers.js      封面辅助
 │  ├─ analytics-data.js    可视化统计（140KB，生成物）
 │  ├─ search-index.js      轻量搜索索引 637 条（生成物）
-│  ├─ search-fulltext.js   全文索引 54,481 行 / 4.4MB（生成物，按需加载）
-│  └─ stories/<6位话号>.js  46 篇剧情数据（由脚本生成后被手工精修，见 §4.3 警告）
+│  ├─ search-fulltext.js   全文索引 54,481 行 / 7.7MB，含日文原文与行号（生成物，按需加载）
+│  ├─ stories/<6位话号>.js 46 篇剧情数据（由脚本生成后被手工精修，见 §4.3 警告）
+│  └─ stories-ja/<6位话号>.js 46 篇日文原文 [[行号,原文]]（纯生成物，build-story-ja.mjs）
 ├─ tools/                  Node 脚本：数据生成 + 无头测试
 ├─ images/                 favicon.svg、banner-1/2/3.jpg、about-campus.jpg、site-bg.jpg、
 │                          characters/(12)、music/(62 张封面)、teams/(4 个小队 logo)
@@ -105,7 +106,9 @@ node tools/build-music-data.mjs && node tools/build-music-files.mjs
 
 ### 4.3 ⚠ `js/stories/*.js` 覆盖风险
 
-46 篇精读数据是**子代理批量手工写入**的结构化内容（`scenes / quotes / relations / traits / motifs / links`，可选 `full` 保留分析原文，可选 `points` 逐句数组），**重跑 `build-story-data.mjs` 会全部覆盖**。除非确有需要并且已备份，不要运行它。
+46 篇精读数据是**子代理批量手工写入**的结构化内容（`scenes / quotes / relations / traits / motifs / links`，可选 `full` 保留分析原文，可选 `points` 逐句数组），**重跑 `build-story-data.mjs` 会全部覆盖**（该脚本只会把语料里的精读原文压成 `{h, ps}` 段落，结构化字段与 2026-12-19 的分层压缩措辞都不在其中）。除非确有需要并且已备份，不要运行它；改写前的 46 篇原件在 `.stories-backup-20261212/`。
+
+**中日对照不需要动它**：日文原文与原文行号是另一套纯生成物 `js/stories-ja/`（`tools/build-story-ja.mjs`，可随时重跑，内置与 `js/stories/` 的逐行对齐断言）。改正文措辞走 `vm` 跑文件、只改目标字段、`JSON.stringify` 回写并保留注释头（见 `docs/02-开发流程文档.md` §6.1.1）。
 
 ---
 
@@ -223,17 +226,35 @@ emotions[5]      { id,label,color }     // 例：joy 喜悦
     - **剧情详情**：`loadOther` 补 `s.onerror` 并抽 `loadFail()`（带真链接重试），注册 `popstate` 使后退/前进可切话，上下话链接改真 `href`；每个 `.sd-line` 带 `data-line="分节-序号"`，注记按归一化台词文本（`lineKey`/`locateLine`）反查并定位到该行 + `.sd-line-hit` 淡绿高亮 1.8s（46 篇引文命中率实测 95.6%；舞台/特质类注记无台词文本，仍定位到分节）；
     - **其他**：角色筛选空态复用 `.empty-hint`；移动端 `.sd-chips` `top:56px → 72px`（header 实高 66px）；
     - 断言：`test-features` 204 → **218**，`test-char-colors` 增原生 dialog 与逐色取色最大化，`test-story-detail` 增**注记属性闭合**与台词行锚点；6 个 harness 全绿；浏览器侧 7 页 **0 个 404、0 条 console error/warn**，实测 `.tchip-mira` = `#1f1f1c` on `#eae13d`、`--shadow` 已是绿调、弹窗关闭键距面板顶 14px。
+15. **精读正文分层压缩（2026-12-19，46 篇全量，用户口径见 D-42）**：
+    - **只动 `note` 里的概括文本**，`parts`（译本正文）、`quotes`（关键台词中日对照）、折叠的 `full`（分析原文）一字未改；改写前 46 篇原件已备份到 `.stories-backup-20261212/`；
+    - 字数：**132,153 → 71,850 字**（均 3,094 → 1,562），最长 105012 由 10,242 压到 3,086；上限口径为定位 ≤120（收束话放到 ~150）、场景每条 ≤60、注记/性格/意象/衔接每条 ≤45、stage/chain label ≤18；
+    - 场景推进：每个分节改成 1–2 条**短句要点**（`points` 数组，悬挂缩进渲染），正文里内联的「（第 N 行）」全部删掉，行号只留在该节底部 `refs`（每节 ≤5 条）；小节标题统一「场景推进」，`間`→`间`；
+    - 日语：非「关键台词」小节里**台词式日语引号归零**（`tools/test-story-detail.mjs` + 自查脚本口径：`「」『』“”` 内含假名即算，专名白名单除外）。保留的是专名（曲名 / 队名 / 校名 / 称号 / 人名与称呼）与意象条目名，术语一律写中文（対人戦→对人情报、進路調査票→进路调查表、ビッグボイス選手権→大声选手权…）；
+    - **踩坑 13 已修**：改写脚本一度把 `scenes[].part` 的空格抹掉（`Part 1`→`Part1`、`幕間`→`幕间`），而 `main.js:849` 用 `partIdx[sc.part]` 精确匹配剧本 `parts[].label` → 分节跳转静默失效、只有 200002 被断言抓到。已用 `.tmp-resync` 逐篇回正为剧本原写法，并在 harness 加**「分节可定位」**断言（46/46 通过）；
+    - 复核：`node tools/build-search-index.mjs` 重建索引（637 条 / 54,481 行）后 6 个 harness 全绿；浏览器抽查 104007 / 200001 / 200002 / 105011 / 105012，分节 100% 可跳转、注记点击仍高亮定位到行。
+16. **中日对照 + 原文行号 + 日文检索（2026-12-21，决策 D-43～D-46）**：
+    - **语料前提**：46 组 `原文` / `译文` 行数完全相同（55,553 行），`【Part N】` 与说话人标签 0 处错位 → 中日可严格逐行配对；按原文解析出的台词行 54,481 = 现 `SEARCH_LINES` 条数，解析口径与 `parseStory()` 1:1 等价；
+    - **新增 `tools/build-story-ja.mjs`** → `js/stories-ja/<ID>.js`（46 篇 / 3.17MB / 54,481 行），条目 `[原文物理行号, 日文]`；说话人不入库（生成时逐行断言与译本一致）。`--check` 只校验不写。**`js/stories/*.js` 一个字节都没进日文**，规避 §4.3 覆盖风险；
+    - **行号口径改为原文物理行号**（文件头占第 1–7 行，Part 1 首句 = 第 8 行）：`data-line` 不再是 `节-序号`，**`lineKey()` / `locateLine()` 文本反查整体删除**；
+    - **顺带修掉两个真缺陷**：① 场景推进的 1,591 处「第 N 行」原本是纯 `<span>`、根本点不动；② 28 处 `refs[].part` 与行号所在分节不符（点了跳错节）。抽验 11 处确认**行号对、part 是旧标**，已按行号回正（102001×6、105004/105008×3…），另修 1 处脏 `zh`（105003 第 1344 行混入未译的「あたしたち」）；
+    - **改判**：105010 第 1632–1634 行不是脏数据而是跨行引用；`scenes[].part` 的 3 处跨节（104001×2 已写明 `Part 1–5` / `Part 10–12`、200002 跨 Part 2/3 边界）属正常，进 `test-story-ja` 白名单；
+    - **渲染**：`.sd-line` = 行号槽 + 说话人胶囊 + `.sd-line-body`（`.txt` 中文 / `.ja` 原文）；场景卡从 `<button>` 改 `<li>` + `.sd-scene-part` 按钮（否则行号按钮要嵌套 button）；三态开关 `#sd-lang` 在 `.sd-script-bar`，只切 `#sd-script` 的 class 不重排 DOM；
+    - **搜索**：`SEARCH_LINES` → `{s,p,n,sp,t,j}`，4.4MB → **7.72MB**（仍按需加载）；`features.js` 新增 `fold()` 两趟折叠（片假名→平假名→清音）+ `highlightFold()` 按源码区间回切；`prepareLines()` 首次深搜算一次 332ms；结果标注「中译 / 日文原文 / 中译＋原文」并深链 `?id=&part=&line=`；
+    - **验证**：7 个 harness 全绿（新增 `tools/test-story-ja.mjs` 22 条）；无头 Chrome + CDP 实测 105012 展开后 1,801/1,801 行带行号与原文，375 / 1,180px **横向溢出 0**，三态切换正确，日文搜索「花咲きたい」命中并高亮，缺 `stories-ja` 时回落纯中文并提示。
+
 
 ---
 
 ## 8. 验证与调试
 
-### 8.1 无头测试（改完必跑，6 个全绿）
+### 8.1 无头测试（改完必跑，7 个全绿）
 
 ```bash
-node tools/test-features.mjs       # 主回归 218 条：搜索索引/统计口径/页面接入/导航/A–F/拼图/logo → FEATURES-OK
+node tools/test-features.mjs       # 主回归 223 条：搜索索引/统计口径/页面接入/导航/A–F/拼图/logo/中日对照与行号 → FEATURES-OK
 node tools/test-banner-probe.mjs   # 首屏 Banner 加载策略 → BANNER-LOADING-OK
-node tools/test-story-detail.mjs   # 剧情详情渲染 + 标签配平 + file:// 翻页
+node tools/test-story-detail.mjs   # 剧情详情渲染 + 标签配平 + 行号锚点 + file:// 翻页
+node tools/test-story-ja.mjs     # 中日逐行对齐 + 原文行号口径 + 假名折叠 → STORY-JA-OK
 node tools/test-char-colors.mjs    # 12 张角色卡与弹窗着色
 node tools/test-music-detail.mjs   # 播放器 5 场景（可播/置灰/翻唱映射/独唱/未知 id）
 node tools/test-music-teams.mjs    # 音乐页四队分节 + #team-* 直达
@@ -267,7 +288,7 @@ history: { pushState() {}, replaceState() {} },               // file:// 场景�
 | 高（口径已拍板，待实施） | 数据页期别色与队色仍是改版前的一套 | **A**：期别以 `style.css` 的 `--era-103/104/105`（103 粉 / 104 蓝 / 105 新绿 / 特别金）为准，改掉 `js/visualization.js:8` 的 `ERA_COLOR` 与 :474 硬编码；**B**：队色统一官方 `--team-*`，改掉 `visualization.js:9-14` 的 `TEAM_COLOR`（现值取自小鈴/さやか/瑠璃乃/姫芽的角色色）。两处都要同步改 `tools/build-analytics.mjs` 后重跑生成物，再跑 6 个 harness |
 | 中 | `images/banner-1.png`(3.7MB)、`banner-2.png`(2.0MB) 已无任何引用 | 删除前问用户，别自作主张 |
 | 中 | `fonts/ShipporiMinchoB1-Regular.ttf` 14.9MB 全量内嵌，实际只需约 400–450 个字形（标题 + JS 渲染的剧情标题） | 子集化需 fonttools 之类的工具链；改前确认用户是否接受多一个脚本 |
-| 低 | `js/search-index.js`(260KB) 每页同步加载 | 全文索引 4.4MB 已按需加载；轻量索引改懒加载会牺牲「打开即可搜」，需权衡 |
+| 低 | `js/search-index.js`(260KB) 每页同步加载 | 全文索引 7.7MB 已按需加载；轻量索引改懒加载会牺牲「打开即可搜」，需权衡 |
 | 低 | `js/stories/103009.js` 与 `104001.js` 各有 1 条 `links.up` 长文本（157 / 125 字）未逐句拆分 | 38/46 篇已带 `points` 数组；另 8 篇（103001–103006、103011、103014）最长字段 ≤118 字，本就无需拆 |
 | 低 | 剧情页期别标签写「103期(2023.4~2024.3)」，而首章数据 `date=2023-03-31` | 口径小瑕疵，改前确认用户想以哪个为准 |
 | 低 | 分享 meta 为静态默认值，仅详情页动态更新 | 设计如此，无需改 |
@@ -304,6 +325,9 @@ history: { pushState() {}, replaceState() {} },               // file:// 场景�
 10. **全局给 a/button 设 `position:relative; overflow:hidden`（涟漪宿主）会压过弹窗遮罩/关闭按钮的 `position:absolute`** → 必须包在 `:where(...)` 里做零特异性；写全局元素选择器时永远不要在有胜算的特异性上设置定位/溢出。
 11. **拼接 HTML 属性时忘了先闭合前一个引号**：`data-part="' + pi + (新属性) + '" title="'` 会渲染成 `data-part="0 data-line=" 0-0""` —— 标签依旧配平、静态正则断言全绿，**只有真实浏览器能发现**。加属性要另起一个完整的 `attr="值"`；`test-story-detail.mjs` 已加「注记属性闭合」断言兜底。
 12. **in-app browser 的 `pressKey` / `automation.click` 在后台标签不送达页面**（keydown 探针收到 0 个事件、点卡片也不触发），但 `evaluateScript`、`getComputedStyle`、CSSOM 遍历可靠。行为改动因此只能核对到「代码与规则正确」这一层，Esc / Tab 焦点陷阱 / 真实点击必须人工过；同一原因下 CSS 过渡与 `behavior:"smooth"` 也不推进，别把「没动画」当缺陷。
+13. **`scenes[].part` 必须与 `parts[].label` 一字不差**：`main.js` 用 `partIdx[sc.part]` 精确查表决定「展开全文剧本并定位到该节」。批量改写时若对分节名做过任何归一化（抹空格、`間`→`间`），跳转按钮会**静默消失**而标签配平、字数、注记断言全部照绿。改写脚本落盘后跑一遍分节名回正，`test-story-detail.mjs` 的「分节可定位」断言就是为此加的。
+14. **`html { scroll-behavior: smooth }` 会接管 `scrollIntoView({behavior:"auto"})`**：深链 `?line=` 要求一步到位，必须写 `behavior: "instant"`；否则在不可见 / 后台标签里根本不推进，看起来像「跳转失效」。同理，行号在 `js/stories-ja/` 里，深链定位必须放进 `ensureJa()` 回调，不能在渲染时同步找 DOM。
+15. **NFKC 会改变字符串长度**（`…` → `...`），所以「归一化后的下标」不能拿去切原串。`foldParts()` 因此逐字归一化并记录源码区间 `st/en`，否则搜索结果的高亮会整体偏移。`FOLD_MAP` 的键值两串长度必须相等（曾 10 键对 9 值，导致 `ょ`→`わ` 的连锁错位），builder 侧已加断言。
 
 ---
 
@@ -328,4 +352,4 @@ python -m http.server 5173          # 需要浏览器验证时；结束记得停
 - `docs/01-需求沟通文档.md`：需求来源、41 条决策记录（D-01~D-41）、FR/NFR 清单、变更时间线、未决项
 - `docs/02-开发流程文档.md`：流程总览、目录命名约定、数据管线三铁律、编码规范、批量作业规范、风险登记册
 - `docs/03-设计文档.md`：架构与选型、模块函数表、数据 schema、称呼抽取管线、手写 PCA、14 图表编码、设计系统、已否决方案
-- `docs/04-测试文档.md`：六层测试策略、逐 harness 断言清单（218 条主回归）、canon 校验方法、当前状态（6 绿）、人工验收清单、缺陷记录 B-01~B-29
+- `docs/04-测试文档.md`：六层测试策略、逐 harness 断言清单（223 条主回归）、canon 校验方法、当前状态（7 绿）、人工验收清单、缺陷记录 B-01~B-31

@@ -968,24 +968,26 @@ a.tag-src:hover { background: var(--gold); color: #fff; }
 .sd-scenes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .sd-scenes li { margin: 0; min-width: 0; }
 .sd-scene {
-  width: 100%; display: flex; gap: 12px; align-items: baseline; text-align: left;
-  font: inherit; cursor: pointer; color: inherit; min-width: 0;
+  display: flex; gap: 12px; align-items: baseline; text-align: left;
+  color: inherit; min-width: 0;
   background: #f1f6f1; border: 1px dashed rgba(47,122,82,.35);
   border-radius: 10px; padding: 12px 14px;
-  transition: background .2s, border-color .2s, transform .2s;
+  transition: background .2s, border-color .2s;
 }
-.sd-scene:hover { background: #fff; border-color: var(--accent-deep); transform: translateX(2px); }
-.sd-scene:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 2px; }
-.sd-scene[data-part]:hover .sd-scene-part { background: var(--gold); }
+.sd-scene:hover { background: #fff; }
 .sd-scene-part {
-  flex: none; font-size: 12.5px; font-weight: 600; letter-spacing: .5px; color: #fff;
-  background: var(--accent-deep); padding: 3px 11px; border-radius: 999px;
-  transition: background .2s;
+  flex: none; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 600;
+  letter-spacing: .5px; color: #fff; background: var(--accent-deep);
+  border: 0; border-radius: 999px; padding: 3px 11px; transition: background .2s, transform .2s;
 }
+.sd-scene-part:hover { background: var(--gold); }
+.sd-scene-part:active { transform: translateY(1px); }
+.sd-scene-part:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 2px; }
 .sd-scene-text { font-size: 14.5px; line-height: 1.85; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
 .sd-scene-text .sd-ref { white-space: normal; }
 .sd-scene-body { flex: 1; min-width: 0; }
-.sd-scene-body .sd-ref { display: block; margin: 4px 0 0; white-space: normal; }
+.sd-scene-refs { display: block; margin-top: 4px; }
+.sd-scene-body .sd-ref { display: inline-block; margin: 4px 0 0; white-space: normal; }
 
 /* 精读：逐句行（悬挂缩进，弱化引用） */
 .sd-points { list-style: none; margin: 0; padding: 0; }
@@ -1151,6 +1153,33 @@ a.tag-src:hover { background: var(--gold); color: #fff; }
 .sd-line .txt { color: var(--ink); line-height: 1.8; white-space: pre-line; }
 .sd-line.line-monologue .spk { background: transparent; color: var(--ink-soft); border: 1px dashed var(--gold); }
 .sd-line.line-monologue .txt { color: var(--ink-soft); font-style: normal; }
+/* 原文物理行号：与精读小字「第 N 行」同一口径，取 #546e7a（白底 5.4:1）保证小字号仍可读 */
+.sd-line-no {
+  flex: none; min-width: 3em; text-align: right; font-size: 10px; line-height: 1.9;
+  color: #546e7a; font-variant-numeric: tabular-nums; letter-spacing: .3px; user-select: none;
+}
+.sd-line-body { flex: 1; min-width: 0; }
+.sd-line .ja {
+  display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.75;
+  color: #546e7a; white-space: pre-line; overflow-wrap: anywhere;
+}
+.sd-script.lang-zh .sd-line .ja { display: none; }
+.sd-script.lang-ja .sd-line .txt { display: none; }
+.sd-script.lang-ja .sd-line .ja { font-size: 13.5px; color: var(--ink); }
+
+/* 语言三态开关（仅译本区内，不吸顶） */
+.sd-lang { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.sd-lang button {
+  cursor: pointer; font-size: 12.5px; letter-spacing: .5px; color: var(--accent-deep);
+  background: #fff; border: 1px solid rgba(47,122,82,.38); border-radius: 999px;
+  padding: 4px 12px; transition: background .2s, color .2s, border-color .2s;
+}
+.sd-lang button:hover { border-color: var(--accent-deep); }
+.sd-lang button:active { transform: translateY(1px); }
+.sd-lang button.active { background: var(--leaf-deep); border-color: var(--leaf-deep); color: #fff; }
+.sd-lang button:focus-visible { outline: 2px solid var(--leaf-deep); outline-offset: 2px; }
+.sd-lang-note { font-size: 11.5px; color: var(--ink-soft); margin: -4px 0 10px; }
+.sd-lang-note:empty { display: none; }
 
 .sd-pager {
   display: flex; justify-content: space-between; gap: 14px;
@@ -1173,8 +1202,10 @@ a.tag-src:hover { background: var(--gold); color: #fff; }
   .sd-head { padding: 20px 18px; }
   .sd-head h1 { font-size: 21px; }
   .sd-chips { top: 72px; }
-  .sd-line { flex-direction: column; gap: 4px; }
+  .sd-line { flex-wrap: wrap; gap: 2px 8px; }
   .sd-line .spk { align-self: flex-start; }
+  .sd-line-no { min-width: 0; }
+  .sd-line-body { flex: 1 1 100%; }
 }
 
 /* ---------- 角色代表色应用（characters-data.js color → --char-color） ---------- */
@@ -1701,7 +1732,7 @@ body {
   color: #fff;
 }
 .sd-filter button.active { background: var(--leaf-deep); border-color: var(--leaf-deep); color: #fff; }
-.sd-scene:focus-visible,
+.sd-scene-part:focus-visible,
 .sd-ref-btn:focus-visible { outline-color: var(--leaf-deep); }
 .page-rail a.active .rail-dot { background: var(--leaf-deep); }
 a.music-card:hover h3 { color: var(--leaf-deep); }

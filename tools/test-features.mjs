@@ -218,7 +218,12 @@ ok(/\.cat-head\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/.test(read("css/style.css")),
   ok(mainJs.includes("function loadFail(other)") && mainJs.includes("s.onerror = function () { loadFail(other); }"), "翻页载入失败有兜底而非卡在载入中");
   ok((mainJs.match(/window.addEventListener\("popstate"/g) || []).length === 4, "剧情详情也响应前进/后退");
   ok(/'<a href="story-detail\.html\?id=' \+ prev/.test(mainJs) && !mainJs.includes('href="#" data-goto'), "翻页链接是真 href，可中键/复制链接");
-  ok(/data-line="' \+ i \+ "-" \+ j/.test(mainJs) && cssA.includes(".sd-line.sd-line-hit") && mainJs.includes('classList.add("sd-line-hit")'), "注记能定位到台词行并高亮");
+  ok(/data-line="' \+ n \+ '"/.test(mainJs) && cssA.includes(".sd-line.sd-line-hit") && mainJs.includes('classList.add("sd-line-hit")'), "注记能定位到台词行并高亮");
+  ok(/class="sd-line-no"/.test(mainJs) && /\.sd-line-no\s*\{[^}]*tabular-nums/.test(cssA), "台词行左侧常驻原文物理行号");
+  ok(mainJs.includes('js/stories-ja/" + currentId') && mainJs.includes("function ensureJa(after)"), "日文原文按需注入（file:// 兼容）");
+  ok(mainJs.includes("function langBarHtml()") && /langMode === "ja"/.test(mainJs) && cssA.includes(".sd-script.lang-ja .sd-line .txt") && cssA.includes(".sd-script.lang-zh .sd-line .ja"), "中日对照/仅中文/仅日文三态开关齐备");
+  ok(!mainJs.includes("function lineKey(") && !mainJs.includes("function locateLine("), "已弃用台词文本反查，定位只认原文行号");
+  ok(mainJs.includes('class="sd-scene-refs"') && /sc\.refs\.map\(function \(rr\) \{\s*return jumpHtml\(sc\.part, rr\)/.test(mainJs), "场景推进的「第 N 行」是可点按钮");
   ok(mainJs.includes("没有符合条件的角色"), "角色筛选空态提示");
   ok(/\.sd-chips \{ top: 72px; \}/.test(cssA), "移动端分节条避开 66px 头部");
 }

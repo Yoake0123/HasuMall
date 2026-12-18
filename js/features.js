@@ -21,6 +21,79 @@
   function tokensOf(q) {
     return norm(q).split(/\s+/).filter(Boolean);
   }
+  /* ---------- 日文假名折叠：全角→半角（NFKC）、片假名→平假名、清音化、长音与标点剥离 ----------
+     让「ワタシ / わたし / 私」这类写法差异都能命中同一条原文；比较两侧都走同一折叠。 */
+  var FOLD_MAP = (function () {
+    var pairs = [
+      ["がぎぐげご", "かきくけこ"], ["ざじずぜぞ", "さしすせそ"],
+      ["だぢづでど", "たちつてと"], ["ばびぶべぼ", "はひふへほ"],
+      ["ぱぴぷぺぽ", "はひふへほ"], ["ヴ", "う"],
+      ["ぁぃぅぇぉっゃゅょゎ", "あいうえおつやゆよわ"],
+    ];
+    var m = {};
+    pairs.forEach(function (pr) {
+      if (pr[0].length !== pr[1].length) throw new Error("FOLD_MAP 映射表长短不齐");
+      for (var i = 0; i < pr[0].length; i++) m[pr[0].charAt(i)] = pr[1].charAt(i);
+    });
+    // 片假名 → 平假名（U+30A1–U+30F6 与 U+3041–U+3096 相差 0x60）
+    for (var c = 0x30a1; c <= 0x30f6; c++) {
+      var kata = String.fromCharCode(c);
+      m[kata] = m[kata] || String.fromCharCode(c - 0x60);
+    }
+    return m;
+  })();
+  var FOLD_DROP = /[\sー〜～‐‑‒―–—・··：:；;，,。.、！!？?「」『』【】（）()《》〈〉“”"'‘’…＊*~_\-]/;
+  var NFoldCache = {};
+  // 逐字归一化：NFKC 会把「…」展成「...」，整串处理会让高亮下标错位，所以一个字一个字折
+  function foldChar(ch) {
+    var v = NFoldCache[ch];
+    if (v !== undefined) return v;
+    var t = ch;
+    if (t.normalize) t = t.normalize("NFKC");
+    t = t.toLowerCase();
+    var out = "";
+    for (var i = 0; i < t.length; i++) {
+      var c = t.charAt(i);
+      if (FOLD_DROP.test(c)) continue;
+      var k = FOLD_MAP[c] || c;
+      out += FOLD_MAP[k] || k;
+    }
+    NFoldCache[ch] = out;
+    return out;
+  }
+  function foldParts(s) {
+    var raw = String(s == null ? "" : s);
+    var out = "", st = [], en = [];
+    for (var i = 0; i < raw.length; i++) {
+      var seg = foldChar(raw.charAt(i));
+      if (!seg) continue;
+      out += seg;
+      for (var k = 0; k < seg.length; k++) { st.push(i); en.push(i + 1); }
+    }
+    return { s: out, st: st, en: en };
+  }
+  function fold(s) { return foldParts(s).s; }
+  // 折叠命中后按源码区间回切原文，保证 <mark> 落在真实字符上
+  function highlightFold(raw, foldedTokens) {
+    var fp = foldParts(raw);
+    var spans = [];
+    foldedTokens.forEach(function (tk) {
+      if (!tk) return;
+      var at = fp.s.indexOf(tk);
+      if (at < 0) return;
+      var a = fp.st[at], b = fp.en[Math.min(at + tk.length - 1, fp.en.length - 1)];
+      if (b > a) spans.push([a, b]);
+    });
+    if (!spans.length) return esc(raw);
+    spans.sort(function (x, y) { return x[0] - y[0]; });
+    var out = "", last = 0;
+    spans.forEach(function (sp) {
+      if (sp[0] < last) return;
+      out += esc(raw.slice(last, sp[0])) + "<mark>" + esc(raw.slice(sp[0], sp[1])) + "</mark>";
+      last = sp[1];
+    });
+    return out + esc(raw.slice(last));
+  }
   function escapeReg(s) {
     return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
@@ -186,11 +259,11 @@
       if (window.SEARCH_LINES) {
         fullBtn.disabled = true;
         fullBtn.textContent = "全文已载入";
-        fullStatus.textContent = "可检索 " + num(window.SEARCH_LINES.length) + " 行剧情台词。";
+        fullStatus.textContent = "可检索 " + num(window.SEARCH_LINES.length) + " 行剧情台词（中译 + 日文原文，按原文行号定位）。";
       } else if (fullState === "loading") {
         fullBtn.disabled = true;
         fullBtn.textContent = "正在载入…";
-        fullStatus.textContent = "首次深搜约加载 4 MB 台词索引，请稍候。";
+        fullStatus.textContent = "首次深搜约加载 8 MB 中日台词索引，请稍候。";
       } else if (fullState === "error") {
         fullBtn.disabled = false;
         fullBtn.textContent = "重试全文搜索";
@@ -198,7 +271,7 @@
       } else {
         fullBtn.disabled = false;
         fullBtn.textContent = "搜索剧情全文";
-        fullStatus.textContent = "轻量索引不含全部台词；首次深搜约加载 4 MB。";
+        fullStatus.textContent = "轻量索引不含全部台词；首次深搜约加载 8 MB。";
       }
     }
 
@@ -229,30 +302,51 @@
       return rows;
     }
 
+    // 折叠后的台词文本只在首次深搜时算一次（5.4 万行 × 中日两侧），之后每次键入直接复用
+    var lineFold = null;
+    function prepareLines() {
+      var L = window.SEARCH_LINES;
+      if (!L || !L.length) return;
+      if (lineFold && lineFold.src === L) return;
+      var a = new Array(L.length), b = new Array(L.length);
+      for (var i = 0; i < L.length; i++) { a[i] = fold(L[i].t); b[i] = fold(L[i].j || ""); }
+      lineFold = { src: L, t: a, j: b };
+    }
+
     function searchFull(tokens) {
       var lines = window.SEARCH_LINES || [];
+      if (!lines.length) return [];
+      prepareLines();
+      if (!lineFold) return [];
+      var ft = tokens.map(fold).filter(Boolean);
+      if (!ft.length) return [];
       var rows = [];
       var titles = {};
       (window.SEARCH_INDEX || []).forEach(function (r) {
         if (r.type === "story") titles[r.id] = r.title;
       });
       for (var i = 0; i < lines.length; i++) {
-        var line = lines[i];
-        var text = norm(line.t);
-        var score = 0, ok = true;
-        for (var j = 0; j < tokens.length; j++) {
-          var at = text.indexOf(tokens[j]);
-          if (at < 0) { ok = false; break; }
-          score += at === 0 ? 30 : 12;
+        var zh = lineFold.t[i], ja = lineFold.j[i];
+        var score = 0, ok = true, hitZh = false, hitJa = false;
+        for (var j = 0; j < ft.length; j++) {
+          var a = zh.indexOf(ft[j]), b = ja.indexOf(ft[j]);
+          if (a < 0 && b < 0) { ok = false; break; }
+          if (a >= 0) hitZh = true;
+          if (b >= 0) hitJa = true;
+          score += (a === 0 ? 30 : a > 0 ? 12 : 0) + (b === 0 ? 30 : b > 0 ? 12 : 0);
         }
         if (!ok) continue;
+        var line = lines[i];
+        var onlyJa = hitJa && !hitZh;
         rows.push({
           r: {
             type: "line",
+            folded: ft,
             title: titles[line.s] || line.s,
-            sub: (line.sp ? line.sp + " · " : "") + "第 " + (line.p + 1) + " 节",
-            body: line.t,
-            url: "story-detail.html?id=" + line.s + "&part=" + line.p
+            sub: (line.sp ? line.sp + " · " : "") + "第 " + (line.p + 1) + " 节 · 第 " + line.n + " 行 · " +
+              (onlyJa ? "日文原文" : hitJa ? "中译＋原文" : "中译"),
+            body: onlyJa ? line.j : line.t,
+            url: "story-detail.html?id=" + line.s + "&part=" + line.p + "&line=" + line.n
           },
           score: score
         });
@@ -268,7 +362,9 @@
         '<span class="search-result-main">' +
           '<span class="search-result-title">' + highlight(r.title, tokens) + "</span>" +
           '<span class="search-result-sub">' + highlight(r.sub, tokens) + "</span>" +
-          '<span class="search-result-body">' + highlight(snippet(r.body, tokens, 42), tokens) + "</span>" +
+          '<span class="search-result-body">' +
+            (r.folded ? highlightFold(r.body, r.folded) : highlight(snippet(r.body, tokens, 42), tokens)) +
+          "</span>" +
         "</span></a>";
     }
 
@@ -280,7 +376,7 @@
       activeIndex = -1;
 
       if (!tokens.length) {
-        meta.textContent = "输入关键词开始搜索；支持中/日文、罗马字与品番。";
+        meta.textContent = "输入关键词开始搜索；支持中文译词、日文原文台词、罗马字与品番。";
         results.innerHTML =
           '<div class="search-empty"><div class="big">⌕</div>搜索角色、剧情、音乐或页面</div>' +
           '<div class="search-quick">' +
