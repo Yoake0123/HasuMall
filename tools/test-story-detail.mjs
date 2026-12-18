@@ -100,6 +100,9 @@ for (const id of ["103001", "102001", "105012", "200002"]) {
     ["精读区", id === "200002" ? true : html.includes("分话精读")],
     ["剧本区", html.includes("sd-script-body") && html.includes("sd-toggle")],
     ["翻页", html.includes("sd-pager")],
+    // 注记按钮的属性必须正确闭合，且行号锚点写作 data-part / data-line 两个属性
+    ["注记属性闭合", /data-part="\d+"( data-line="\d+-\d+")? title="/.test(html) && !/data-part="\d+ data-line/.test(html)],
+    ["台词行带锚点", html.includes('class="sd-line" data-line="') || html.includes('data-line="0-0"')],
     ["配平", tagBalance(html) === "ok"],
     // 12 名主要角色的名牌必须带内联代表色（未着色形态 = spk-xx">名字<）
     ["主角无漏色", !new RegExp('spk spk-\\w+">(日野下花帆|花帆|乙宗梢|梢|百生吟子|吟子|村野さやか|さやか|夕霧綴理|綴理|徒町小鈴|小鈴|大沢瑠璃乃|瑠璃乃|藤島慈|慈|安養寺姫芽|姫芽|セラス|桂城泉|泉|大賀美沙知|沙知)</span>').test(html)],

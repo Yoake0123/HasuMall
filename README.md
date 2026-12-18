@@ -59,8 +59,12 @@ node tools/build-analytics.mjs
 ## 测试
 
 ```bash
-node tools/test-features.mjs
-# 输出 FEATURES-OK 表示搜索索引、统计聚合与页面接入检查通过
+node tools/test-features.mjs        # FEATURES-OK：搜索索引、统计口径、页面接入、视觉令牌（218 条）
+node tools/test-banner-probe.mjs    # BANNER-LOADING-OK：首屏与懒加载
+node tools/test-story-detail.mjs    # 剧情详情渲染、标签配平、file:// 翻页
+node tools/test-char-colors.mjs     # 12 张角色卡与弹窗的代表色取色
+node tools/test-music-detail.mjs    # MUSIC-DETAIL-OK：播放器 5 个场景
+node tools/test-music-teams.mjs     # MUSIC-TEAMS-OK：音乐页小队分节
 ```
 
 ## 过程文档

@@ -62,11 +62,10 @@
     </section>
   </main>
 
-  <!-- 角色详情弹窗 -->
-  <div class="modal" id="character-modal" hidden role="dialog" aria-modal="true" aria-label="角色详情">
-    <button class="modal-backdrop" aria-label="关闭弹窗"></button>
+  <!-- 角色详情弹窗：原生 dialog，Esc 关闭 / 焦点陷阱 / 背景 inert 由浏览器提供 -->
+  <dialog class="modal" id="character-modal" aria-label="角色详情">
     <div class="modal-panel"></div>
-  </div>
+  </dialog>
 
   <footer class="site-footer">
     <div class="container">

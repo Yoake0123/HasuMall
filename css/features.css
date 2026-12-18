@@ -37,7 +37,7 @@
 .search-backdrop {
   position: absolute; inset: 0;
   border: 0; padding: 0;
-  background: rgba(20,45,63,.58);
+  background: rgba(23, 48, 38, .58);
   backdrop-filter: blur(4px);
 }
 .search-panel {
@@ -58,13 +58,13 @@
 .search-head {
   display: flex; align-items: center; gap: 12px;
   padding: 16px 18px;
-  border-bottom: 1px solid rgba(109,179,210,.25);
+  border-bottom: 1px solid rgba(47, 122, 82, .25);
 }
-.search-head > svg { width: 22px; height: 22px; flex: none; color: var(--sky-deep); }
+.search-head > svg { width: 22px; height: 22px; flex: none; color: var(--accent-deep); }
 .search-input {
   flex: 1; min-width: 0;
   border: 0; outline: 0;
-  color: var(--sky-dark);
+  color: var(--accent-dark);
   background: transparent;
   font: inherit; font-size: 18px; letter-spacing: .3px;
 }
@@ -96,7 +96,7 @@
 }
 .search-group-title::after {
   content: ""; flex: 1; height: 1px;
-  background: linear-gradient(90deg, rgba(109,179,210,.38), transparent);
+  background: linear-gradient(90deg, rgba(47, 122, 82, .38), transparent);
 }
 .search-result {
   display: grid; grid-template-columns: 50px minmax(0,1fr);
@@ -128,7 +128,7 @@
 .search-result-title {
   display: block;
   font-size: 14.5px; font-weight: 600; line-height: 1.5;
-  color: var(--sky-dark);
+  color: var(--accent-dark);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .search-result-sub {
@@ -155,7 +155,7 @@
   color: var(--ink-soft);
   font-size: 13px;
 }
-.search-empty .big { font-family: var(--serif); font-size: 34px; color: var(--sky-deep); opacity: .55; margin-bottom: 8px; }
+.search-empty .big { font-family: var(--serif); font-size: 34px; color: var(--accent-deep); opacity: .55; margin-bottom: 8px; }
 .search-quick {
   display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
   padding: 4px 20px 28px;
@@ -173,7 +173,7 @@
 .search-fullbar {
   display: flex; align-items: center; gap: 10px;
   padding: 10px 16px;
-  border-top: 1px solid rgba(109,179,210,.22);
+  border-top: 1px solid rgba(47, 122, 82, .22);
   background: #fbfdff;
 }
 .search-fullbar button {
@@ -181,7 +181,7 @@
   border: 1px solid rgba(47,122,82,.3);
   border-radius: 999px;
   background: #fff;
-  color: var(--sky-dark);
+  color: var(--accent-dark);
   padding: 6px 12px;
   font-size: 12px;
   transition: background .2s;
@@ -192,7 +192,7 @@
 .search-foot {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 8px 16px;
-  border-top: 1px solid rgba(109,179,210,.18);
+  border-top: 1px solid rgba(47, 122, 82, .18);
   background: #fff;
   font-size: 10.5px; color: #93a6b1;
 }
@@ -220,18 +220,18 @@
 .viz-card {
   min-width: 0;
   background: rgba(255,255,255,.9);
-  border: 1px solid rgba(109,179,210,.22);
+  border: 1px solid rgba(47, 122, 82, .22);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 22px 22px 18px;
 }
 .viz-card h2 {
   font-family: var(--serif);
-  font-size: 19px; letter-spacing: 2px; color: var(--sky-dark);
+  font-size: 19px; letter-spacing: 2px; color: var(--accent-dark);
 }
 .viz-chart .viz-axis-text { font-size: 10px; fill: #8ba0ad; }
-.viz-chart .viz-axis-line { stroke: rgba(109,179,210,.35); stroke-width: 1; }
-.viz-chart .viz-grid-line { stroke: rgba(109,179,210,.16); stroke-width: 1; }
+.viz-chart .viz-axis-line { stroke: rgba(47, 122, 82, .35); stroke-width: 1; }
+.viz-chart .viz-grid-line { stroke: rgba(47, 122, 82, .16); stroke-width: 1; }
 .viz-chart .viz-bar { transition: opacity .18s; }
 .viz-chart .viz-bar:hover { opacity: .72; }
 .viz-chart .viz-bar:focus { outline: none; }
@@ -242,13 +242,13 @@
 .viz-stat {
   border-radius: 12px;
   background: linear-gradient(160deg, #f6fbfe, #eaf5fa);
-  border: 1px solid rgba(109,179,210,.2);
+  border: 1px solid rgba(47, 122, 82, .2);
   padding: 14px 16px;
 }
 .viz-stat strong {
   display: block;
   font-family: var(--serif); font-size: 24px; line-height: 1.2;
-  color: var(--sky-dark);
+  color: var(--accent-dark);
 }
 .viz-stat span { display: block; margin-top: 2px; font-size: 11.5px; color: var(--ink-soft); }
 .viz-role-filter { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -305,7 +305,7 @@
 .viz-heatmap thead th { padding: 2px 1px; font-size: 9.5px; }
 .viz-heatmap .viz-era-head {
   font-size: 10px; letter-spacing: 1px;
-  border-bottom: 1px solid rgba(109,179,210,.35);
+  border-bottom: 1px solid rgba(47, 122, 82, .35);
   padding-bottom: 4px;
 }
 .viz-heatmap tbody th {
@@ -333,10 +333,10 @@
 }
 .viz-heat-cell.special { border-radius: 50%; }
 .viz-network .viz-node-label {
-  font-size: 10.5px; fill: var(--sky-dark); letter-spacing: .2px;
+  font-size: 10.5px; fill: var(--accent-dark); letter-spacing: .2px;
 }
 .viz-network .viz-node:hover circle { stroke: #fff; stroke-width: 3; }
-.viz-network .viz-edge { stroke: rgba(61,127,166,.3); }
+.viz-network .viz-edge { stroke: rgba(47, 122, 82, .3); }
 .viz-network .viz-edge:hover { stroke: rgba(31, 92, 61, .75); }
 .viz-empty { padding: 24px; text-align: center; color: var(--ink-soft); font-size: 13px; }
 
@@ -372,3 +372,9 @@
   .viz-role-row { grid-template-columns: 66px minmax(0,1fr) 54px; gap: 7px; }
   .viz-role-name { font-size: 11.5px; }
 }
+
+/* 按压反馈与键盘焦点（搜索面板） */
+.search-trigger:active, .search-quick button:active,
+.search-fullbar button:active:not(:disabled), .search-result:active { transform: translateY(1px); }
+.search-result:focus-visible, .search-quick button:focus-visible,
+.search-fullbar button:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }

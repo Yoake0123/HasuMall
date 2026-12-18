@@ -21,10 +21,24 @@
   function rgbOf(hex) {
     return [parseInt(hex.substr(1, 2), 16), parseInt(hex.substr(3, 2), 16), parseInt(hex.substr(5, 2), 16)];
   }
-  // 浅色底用墨色字，深色底用白字，保证名牌/首字可读
-  function inkOn(hex) {
+  // WCAG 相对亮度与对比度：官方色不能改，能改的只有字色
+  function relLum(hex) {
     var c = rgbOf(hex);
-    return (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000 > 150 ? "#37474f" : "#ffffff";
+    for (var i = 0; i < 3; i++) {
+      var v = c[i] / 255;
+      c[i] = v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function contrastOf(a, b) {
+    var l1 = relLum(a), l2 = relLum(b);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  // 名牌/首字用哪种字色：取白与近黑里对比度更高的一方
+  var INK_DARK = "#1f1f1c";
+  function inkOn(hex) {
+    if (!HEX6.test(hex || "")) return INK_DARK;
+    return contrastOf(hex, INK_DARK) >= contrastOf(hex, "#ffffff") ? INK_DARK : "#ffffff";
   }
   // 向白色混合得到柔和底色（p 越大越浅）
   function tint(hex, p) {
@@ -51,10 +65,6 @@
       var metaDesc = document.querySelector('meta[name="description"]');
       if (metaDesc) metaDesc.setAttribute("content", desc);
     }
-  }
-
-  function focusablesIn(root) {
-    return root.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
   }
 
   /* ---------- 移动端导航 ---------- */
@@ -177,6 +187,12 @@
     return '<span class="tchip tchip-' + teamKey(name) + '">' + esc(name) + "</span>";
   }
 
+  // 台词行的匹配键：去掉空白与标点，只留文字本身
+  function lineKey(s) {
+    return String(s == null ? "" : s)
+      .replace(/[\s　“”"'‘’「」『』（）()、。，,.!?！？…～~—-]/g, "");
+  }
+
   function portraitImg(c, alt) {
     if (!c.portrait) return "";
     return '<img alt="' + esc(alt) + '" src="' + esc(c.portrait) + '" loading="lazy" decoding="async">';
@@ -237,6 +253,10 @@
     }
 
     function render(list) {
+      if (!list.length) {
+        grid.innerHTML = '<div class="empty-hint" style="grid-column:1/-1"><div class="big">✿</div>没有符合条件的角色，换个筛选试试。</div>';
+        return;
+      }
       grid.innerHTML = list.map(cardHTML).join("");
       initReveal();
     }
@@ -277,7 +297,7 @@
         return '<div class="modal-quote">「' + esc(q.text) + "」<span class='src'>—— " + esc(q.source) + "</span></div>";
       }).join("");
       panel.innerHTML =
-        '<button class="modal-close" type="button" aria-label="关闭">✕</button>' +
+        '<div class="modal-bar"><button class="modal-close" type="button" aria-label="关闭">✕</button></div>' +
         '<div class="modal-head">' +
           '<div class="modal-avatar ' + avatarClass(c) + '"' + avatarStyle(c) + '>' +
             '<span class="avatar-initial"' + initialStyle(c) + '>' + esc((c.nameJa || c.name || "?").trim().charAt(0)) + "</span>" +
@@ -304,26 +324,31 @@
       lastFocus = grid.querySelector('.character-card[data-id="' + c.id + '"]') || document.activeElement;
       modal.setAttribute("aria-label", (c.nameJa || c.name) + " 角色详情");
       setPageMeta((c.nameJa || c.name) + " | 角色介绍 | 蓮ノ空モール", (c.tagline || "") + "｜" + c.team + " · " + c.generation);
-      modal.hidden = false;
-      document.body.style.overflow = "hidden";
+      // 原生 dialog：Esc 关闭、焦点陷阱、背景 inert 都由浏览器负责
+      if (modal.showModal) {
+        if (!modal.open) modal.showModal();
+      } else {
+        modal.setAttribute("open", "");
+      }
       var closeBtn = panel.querySelector(".modal-close");
-      closeBtn.addEventListener("click", function () { closeModal(); });
-      setTimeout(function () { closeBtn.focus(); }, 20);
+      if (closeBtn) closeBtn.addEventListener("click", function () { closeModal(); });
       if (!quiet) syncUrl(true);
     }
 
-    function closeModal(quiet) {
-      if (modal.hidden) return;
-      modal.hidden = true;
-      document.body.style.overflow = "";
+    function afterClose() {
       modal.setAttribute("aria-label", "角色详情");
       openId = null;
       setPageMeta(BASE_TITLE, BASE_DESC);
-      if (!quiet) syncUrl(true);
+      syncUrl(true);
       if (lastFocus && lastFocus.focus) {
         try { lastFocus.focus(); } catch (err) { /* ignore */ }
       }
       lastFocus = null;
+    }
+
+    function closeModal() {
+      if (modal.close) modal.close();
+      else { modal.removeAttribute("open"); afterClose(); }
     }
 
     grid.addEventListener("click", function (e) {
@@ -332,18 +357,11 @@
       var c = data.find(function (x) { return x.id === card.getAttribute("data-id"); });
       if (c) openModal(c);
     });
-    modal.querySelector(".modal-backdrop").addEventListener("click", function () { closeModal(); });
-    modal.addEventListener("keydown", function (e) {
-      if (e.key !== "Tab" || modal.hidden) return;
-      var list = focusablesIn(panel);
-      if (!list.length) return;
-      var first = list[0], last = list[list.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    // 点在面板外的遮罩区域（dialog 自身）关闭；面板内点击冒泡到 dialog 时 target 是子元素
+    modal.addEventListener("click", function (e) {
+      if (e.target === modal) closeModal();
     });
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && !modal.hidden) closeModal();
-    });
+    modal.addEventListener("close", afterClose);
 
     applyTeam(readParam("team") || "all", false);
 
@@ -352,7 +370,7 @@
       var id = readParam("open");
       var c = id ? data.find(function (x) { return x.id === id; }) : null;
       if (c) { if (openId !== c.id) openModal(c, true); }
-      else if (!modal.hidden) closeModal(true);
+      else if (modal.open) closeModal();
     }
     window.addEventListener("popstate", applyFromUrl);
     var initialOpen = readParam("open");
@@ -661,6 +679,7 @@
       return;
     }
     var id = m[1];
+    var currentId = id;
     root.innerHTML = back + '<div class="sd-loading">正在载入第 ' + id + ' 话数据…</div>';
 
     // 以下函数与 root 监听只绑定一次：render() 会随翻页反复执行，绑在 root 上会逐次累加
@@ -674,6 +693,13 @@
       toggle.textContent = "收起全文剧本";
     }
 
+    function loadFail(other) {
+      root.innerHTML = back +
+        '<div class="empty-hint"><div class="big">♪</div>未能载入第 ' + other + " 话数据文件。<br>" +
+        "若为本地首次运行，请先执行 <code>node tools/build-story-data.mjs</code> 生成 js/stories/ 。" +
+        '<div><a class="sd-retry" href="story-detail.html?id=' + other + '">重新载入这一话</a></div></div>';
+    }
+
     function loadOther(other) {
       var s = document.createElement("script");
       s.src = "js/stories/" + other + ".js";
@@ -681,8 +707,10 @@
         if (window.STORY_PAGE && window.STORY_PAGE.id === other) {
           render(window.STORY_PAGE);
           window.scrollTo(0, 0);
-        }
+        } else loadFail(other);
       };
+      // 文件缺失/解析失败时不能一直停在「正在载入…」
+      s.onerror = function () { loadFail(other); };
       document.body.appendChild(s);
       root.innerHTML = back + '<div class="sd-loading">正在载入…</div>';
     }
@@ -692,6 +720,13 @@
       try { history.pushState(null, "", "story-detail.html?id=" + target); } catch (err) { /* 忽略 */ }
       loadOther(target);
     }
+
+    // 浏览器后退/前进时按地址栏话号重新载入（列表页与角色页已有同样的 popstate 处理）
+    window.addEventListener("popstate", function () {
+      var mm = (location.search || "").match(/[?&]id=(\d{6})/);
+      var target = mm ? mm[1] : null;
+      if (target && target !== currentId) loadOther(target);
+    });
 
     root.addEventListener("click", function (e) {
       var f = e.target.closest(".sd-filter button");
@@ -710,8 +745,15 @@
       if (ref) {
         e.preventDefault();
         openScript();
-        var pt = document.getElementById("part-" + ref.getAttribute("data-part"));
-        if (pt) pt.scrollIntoView({ behavior: "smooth", block: "start" });
+        var line = ref.getAttribute("data-line");
+        var spot = line == null ? null : root.querySelector('.sd-line[data-line="' + line + '"]');
+        if (!spot) spot = document.getElementById("part-" + ref.getAttribute("data-part"));
+        if (!spot) return;
+        spot.scrollIntoView({ behavior: "smooth", block: line == null ? "start" : "center" });
+        if (line != null) {
+          spot.classList.add("sd-line-hit");
+          setTimeout(function () { spot.classList.remove("sd-line-hit"); }, 1800);
+        }
         return;
       }
       var a = e.target.closest("a[data-goto]");
@@ -721,6 +763,7 @@
     });
 
     function render(p) {
+      currentId = p.id;
       var idx = STORY_ORDER.indexOf(p.id);
       var prev = idx > 0 ? STORY_ORDER[idx - 1] : null;
       var next = idx >= 0 && idx < STORY_ORDER.length - 1 ? STORY_ORDER[idx + 1] : null;
@@ -732,6 +775,28 @@
       var partIdx = {};
       p.parts.forEach(function (pt, i) { partIdx[pt.label] = i; });
 
+      // 台词文本 → 「分节-序号」：注记写着「第 N 行」，就该定位到那一行而不是分节头
+      var lineAt = {}, lineHead = {};
+      p.parts.forEach(function (pt, i) {
+        (pt.lines || []).forEach(function (l, j) {
+          var key = lineKey(l[1]);
+          if (!key) return;
+          if (lineAt[key] == null) lineAt[key] = i + "-" + j;
+          if (lineHead[key.slice(0, 12)] == null) lineHead[key.slice(0, 12)] = i + "-" + j;
+        });
+      });
+      function locateLine(text) {
+        var key = lineKey(text);
+        if (!key) return null;
+        if (lineAt[key] != null) return lineAt[key];
+        if (lineHead[key.slice(0, 12)] != null) return lineHead[key.slice(0, 12)];
+        // 「……／……」这类跨行引文，用第一段再试
+        var seg = lineKey(String(text || "").split("／")[0]);
+        if (seg && lineAt[seg] != null) return lineAt[seg];
+        if (seg && lineHead[seg.slice(0, 12)] != null) return lineHead[seg.slice(0, 12)];
+        return null;
+      }
+
       function actorPill(name) {
         var c = SPEAKER_COLOR[name] || "";
         return '<span class="sd-actor"' + (c ? ' style="background:' + c + ";color:" + inkOn(c) + '"' : "") +
@@ -741,8 +806,10 @@
         if (!r || !r.ref) return "";
         var pi = r.part != null ? partIdx[r.part] : null;
         if (pi != null) {
-          return '<button type="button" class="sd-ref sd-ref-btn" data-part="' + pi +
-            '" title="在全文剧本中定位到 ' + esc(r.part) + '">' + esc(r.ref) + "</button>";
+          var li = locateLine(r.zh);
+          return '<button type="button" class="sd-ref sd-ref-btn" data-part="' + pi + '"' +
+            (li == null ? "" : ' data-line="' + li + '"') +
+            ' title="在全文剧本中定位到 ' + esc(r.part) + '">' + esc(r.ref) + "</button>";
         }
         return '<span class="sd-ref">' + esc(r.ref) + "</span>";
       }
@@ -920,11 +987,11 @@
       var partsHtml = p.parts.map(function (pt, i) {
         return '<section class="sd-part" id="part-' + i + '">' +
           '<h3 class="sd-part-title">【' + esc(pt.label) + '】</h3>' +
-          pt.lines.map(function (l) {
+          pt.lines.map(function (l, j) {
             var tk = SPEAKER_TEAM[l[0]] || "gen";
             var scol = SPEAKER_COLOR[l[0]] || "";
             var spkStyle = scol ? ' style="background:' + scol + ";color:" + inkOn(scol) + '"' : "";
-            return '<div class="sd-line' + (l[0] === "独白" ? " line-monologue" : "") + '">' +
+            return '<div class="sd-line' + (l[0] === "独白" ? " line-monologue" : "") + '" data-line="' + i + "-" + j + '">' +
               '<span class="spk spk-' + tk + '"' + spkStyle + ">" + esc(l[0]) + "</span>" +
               '<span class="txt">' + esc(l[1]) + "</span></div>";
           }).join("") + "</section>";
@@ -956,8 +1023,8 @@
           '<div id="sd-script-body" hidden>' + partsHtml + "</div>" +
         "</section>" +
         '<nav class="sd-pager">' +
-          (prev ? '<a href="#" data-goto="' + prev + '">← 上一话 ' + prev + "</a>" : "<span></span>") +
-          (next ? '<a href="#" data-goto="' + next + '">下一话 ' + next + " →</a>" : "<span></span>") +
+          (prev ? '<a href="story-detail.html?id=' + prev + '" data-goto="' + prev + '">← 上一话 ' + prev + "</a>" : "<span></span>") +
+          (next ? '<a href="story-detail.html?id=' + next + '" data-goto="' + next + '">下一话 ' + next + " →</a>" : "<span></span>") +
         "</nav>";
 
       setPageMeta(p.titleZh + " | 蓮ノ空モール",
@@ -1019,12 +1086,9 @@
     sc.src = "js/stories/" + id + ".js";
     sc.onload = function () {
       if (window.STORY_PAGE && window.STORY_PAGE.id === id) render(window.STORY_PAGE);
-      else root.innerHTML = back + '<div class="empty-hint">数据文件内容异常</div>';
+      else loadFail(id);
     };
-    sc.onerror = function () {
-      root.innerHTML = back + '<div class="empty-hint"><div class="big">♪</div>未找到第 ' + id +
-        " 话数据文件。<br>请先运行 <code>node tools/build-story-data.mjs</code> 生成 js/stories/ 。</div>";
-    };
+    sc.onerror = function () { loadFail(id); };
     document.body.appendChild(sc);
   }
 

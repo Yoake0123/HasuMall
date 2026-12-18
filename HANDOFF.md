@@ -29,11 +29,11 @@ HasuMall/
 ├─ visualization.html      数据可视化：4 分区 / 14 张图表（纯剧情+角色，无音乐联动）
 ├─ README.md               面向读者的说明（页面表、运行、数据管线、口径）
 ├─ css/
-│  ├─ style.css            全站样式（65KB / 1804 行，含首页拼图、概览轴、回到顶部、分类标题）
-│  ├─ features.css         搜索面板 / 弹窗等通用组件样式（12KB）
-│  └─ visualization.css    数据页样式（13KB，锚点导航、全局期别条、自定义 tooltip）
+│  ├─ style.css            全站样式（67KB / 1833 行，含首页拼图、概览轴、回到顶部、分类标题）
+│  ├─ features.css         搜索面板 / 弹窗等通用组件样式（12KB / 381 行）
+│  └─ visualization.css    数据页样式（13KB / 567 行，锚点导航、全局期别条、自定义 tooltip）
 ├─ js/
-│  ├─ main.js              页面主逻辑（58KB）：角色/剧情/音乐/两个详情页渲染、URL 状态、meta
+│  ├─ main.js              页面主逻辑（61KB / 1353 行）：角色/剧情/音乐/两个详情页渲染、URL 状态、meta
 │  ├─ features.js          搜索（Ctrl K）、页脚概览轴 page-rail、回到顶部 to-top
 │  ├─ visualization.js     数据页 14 张图表 + 全局期别联动 + tooltip 系统
 │  ├─ characters-data.js   12 位角色（手写，含官方代表色）
@@ -215,6 +215,14 @@ emotions[5]      { id,label,color }     // 例：joy 喜悦
     - `readParam` 的 `decodeURIComponent` 未保护，URL 出现 `%` 等畸形序列会抛 URIError 中断整页脚本 → 包 try/catch 返回 null（3 处）；
     - 4 个旧 harness 的桩补齐（`Event`、同步 `setTimeout`、`window.dispatchEvent`、真实 `classList.toggle`、`history` 桩）→ **6 个 harness 全绿**（§8.1）；
     - **CSS 死规则清理**：删除①被同选择器后续规则完全覆盖的旧主题规则（base `body` 背景、旧 `@media` 背景附件、`.nav-list a:hover/.active`、旧 `.page-hero` 背景与 `h1`/`p.desc`、`.filter-bar` 旧 hover/active、`.tl-*` 特殊篇、`a.music-card:hover`、`.sd-filter/.sd-toggle/.sd-chip/.md-track/.to-top` 旧 hover、`::selection`、滚动条 hover）②选择器已无引用的规则（`.team-sub-head .team-count/.team-sub-note`；features.css 的 `.viz-tab*/.viz-tabs/.viz-panel/.viz-grid/.viz-card-head/.viz-card-sub/.viz-chart/.viz-legend/.viz-network/.viz-note`；visualization.css 的 `html{scroll-behavior}` 与 `.viz-legend i[style*=rotate]`）③未引用令牌 `--bg` / `--paper-warm`；叶色 hex 改 `var(--leaf-*)`。style.css 1852→1804 行、features.css 418→375、visualization.css 567→564，**渲染结果不变**（被删声明原本就全部被后面的同选择器规则覆盖）。`test-features.mjs` 第 159 行断言随之改为校验 `var(--leaf-deep)` 与 `.viz-role-filter button.active`（`.viz-tab` 类在 HTML/JS 中已不存在，§7.11/§7.12 里对它的记述是历史遗留）。
+14. **交互与观感收口第一批（2026-12-12，用户从 35 项清单点选 1–10）**：
+    - **可读性取色**：`inkOn()` 从「亮度 >150 用墨色」改为按 WCAG 相对亮度在 `#ffffff` 与近黑 `#1f1f1c` 中取对比度更高的一方（新增 `relLum` / `contrastOf`），12 个官方角色色首字对比最低值 **2.26:1 → 4.25:1**；CSS 侧浅底队色（`.tag.t-sleez/t-mira/t-gen`、`.tchip-sleez/mira/gen`、`#team-sleez/mira .team-sub-head`、`.spk` / `.sd-quote-spk` 回退）同步改近黑字，官方色值一个没动；
+    - **旧蓝退役**：`--sky / --sky-deep / --sky-dark / --sky-soft` → 语义化 **`--accent*` 四件套**（指向 `--leaf-*`），连带 42 处蓝调 rgba（`--shadow`/`--shadow-lg`、虚线描边、图片占位条纹、概览轴点）转绿，三份 CSS 里 `--sky` 归零；**页脚深蓝是字面量 `linear-gradient(#173f58,#0e2c40)`，不受影响**；
+    - **弹窗换原生 `<dialog>`**：`showModal()` + `close` 事件收尾（URL/`?open=`/meta/焦点），Esc、焦点陷阱、背景 inert 交给浏览器；删掉手写 Tab 陷阱、`document` 上的 Esc 监听、`body.style.overflow` 滚动锁与 `focusablesIn()`；关闭键移入 `.modal-bar`（`position:sticky`），长内容滚到底也能关；
+    - **反馈补齐**：全站 `:active` 按压态（此前 0 处）、`.character-card` 的 hover/focus-visible/active 三条拆分（焦点给绿环而不是位移）、`.md-bar:focus-visible`；
+    - **剧情详情**：`loadOther` 补 `s.onerror` 并抽 `loadFail()`（带真链接重试），注册 `popstate` 使后退/前进可切话，上下话链接改真 `href`；每个 `.sd-line` 带 `data-line="分节-序号"`，注记按归一化台词文本（`lineKey`/`locateLine`）反查并定位到该行 + `.sd-line-hit` 淡绿高亮 1.8s（46 篇引文命中率实测 95.6%；舞台/特质类注记无台词文本，仍定位到分节）；
+    - **其他**：角色筛选空态复用 `.empty-hint`；移动端 `.sd-chips` `top:56px → 72px`（header 实高 66px）；
+    - 断言：`test-features` 204 → **218**，`test-char-colors` 增原生 dialog 与逐色取色最大化，`test-story-detail` 增**注记属性闭合**与台词行锚点；6 个 harness 全绿；浏览器侧 7 页 **0 个 404、0 条 console error/warn**，实测 `.tchip-mira` = `#1f1f1c` on `#eae13d`、`--shadow` 已是绿调、弹窗关闭键距面板顶 14px。
 
 ---
 
@@ -223,7 +231,7 @@ emotions[5]      { id,label,color }     // 例：joy 喜悦
 ### 8.1 无头测试（改完必跑，6 个全绿）
 
 ```bash
-node tools/test-features.mjs       # 主回归 204 条：搜索索引/统计口径/页面接入/导航/A–F/拼图/logo → FEATURES-OK
+node tools/test-features.mjs       # 主回归 218 条：搜索索引/统计口径/页面接入/导航/A–F/拼图/logo → FEATURES-OK
 node tools/test-banner-probe.mjs   # 首屏 Banner 加载策略 → BANNER-LOADING-OK
 node tools/test-story-detail.mjs   # 剧情详情渲染 + 标签配平 + file:// 翻页
 node tools/test-char-colors.mjs    # 12 张角色卡与弹窗着色
@@ -256,6 +264,7 @@ history: { pushState() {}, replaceState() {} },               // file:// 场景�
 
 | 优先级 | 事项 | 备注 |
 | --- | --- | --- |
+| 高（口径已拍板，待实施） | 数据页期别色与队色仍是改版前的一套 | **A**：期别以 `style.css` 的 `--era-103/104/105`（103 粉 / 104 蓝 / 105 新绿 / 特别金）为准，改掉 `js/visualization.js:8` 的 `ERA_COLOR` 与 :474 硬编码；**B**：队色统一官方 `--team-*`，改掉 `visualization.js:9-14` 的 `TEAM_COLOR`（现值取自小鈴/さやか/瑠璃乃/姫芽的角色色）。两处都要同步改 `tools/build-analytics.mjs` 后重跑生成物，再跑 6 个 harness |
 | 中 | `images/banner-1.png`(3.7MB)、`banner-2.png`(2.0MB) 已无任何引用 | 删除前问用户，别自作主张 |
 | 中 | `fonts/ShipporiMinchoB1-Regular.ttf` 14.9MB 全量内嵌，实际只需约 400–450 个字形（标题 + JS 渲染的剧情标题） | 子集化需 fonttools 之类的工具链；改前确认用户是否接受多一个脚本 |
 | 低 | `js/search-index.js`(260KB) 每页同步加载 | 全文索引 4.4MB 已按需加载；轻量索引改懒加载会牺牲「打开即可搜」，需权衡 |
@@ -293,6 +302,8 @@ history: { pushState() {}, replaceState() {} },               // file:// 场景�
 8. **测试 stub 触发的事件处理器用 `this`** → 必须 `fn.call(el)`，不能直接 `fn()`。
 9. **称呼统计里「パイ」是「センパイ」的子串** → 判定顺序必须把敬称放在 パイ 之前，但 ちゃん/さま 最先。
 10. **全局给 a/button 设 `position:relative; overflow:hidden`（涟漪宿主）会压过弹窗遮罩/关闭按钮的 `position:absolute`** → 必须包在 `:where(...)` 里做零特异性；写全局元素选择器时永远不要在有胜算的特异性上设置定位/溢出。
+11. **拼接 HTML 属性时忘了先闭合前一个引号**：`data-part="' + pi + (新属性) + '" title="'` 会渲染成 `data-part="0 data-line=" 0-0""` —— 标签依旧配平、静态正则断言全绿，**只有真实浏览器能发现**。加属性要另起一个完整的 `attr="值"`；`test-story-detail.mjs` 已加「注记属性闭合」断言兜底。
+12. **in-app browser 的 `pressKey` / `automation.click` 在后台标签不送达页面**（keydown 探针收到 0 个事件、点卡片也不触发），但 `evaluateScript`、`getComputedStyle`、CSSOM 遍历可靠。行为改动因此只能核对到「代码与规则正确」这一层，Esc / Tab 焦点陷阱 / 真实点击必须人工过；同一原因下 CSS 过渡与 `behavior:"smooth"` 也不推进，别把「没动画」当缺陷。
 
 ---
 
@@ -314,7 +325,7 @@ python -m http.server 5173          # 需要浏览器验证时；结束记得停
 
 配套过程文档（课程作业用）在 `docs/`：
 
-- `docs/01-需求沟通文档.md`：需求来源、36 条决策记录（D-01~D-36）、FR/NFR 清单、变更时间线、未决项
+- `docs/01-需求沟通文档.md`：需求来源、41 条决策记录（D-01~D-41）、FR/NFR 清单、变更时间线、未决项
 - `docs/02-开发流程文档.md`：流程总览、目录命名约定、数据管线三铁律、编码规范、批量作业规范、风险登记册
 - `docs/03-设计文档.md`：架构与选型、模块函数表、数据 schema、称呼抽取管线、手写 PCA、14 图表编码、设计系统、已否决方案
-- `docs/04-测试文档.md`：六层测试策略、逐 harness 断言清单、canon 校验方法、当前状态（6 绿）、人工验收清单、缺陷记录 B-01~B-19
+- `docs/04-测试文档.md`：六层测试策略、逐 harness 断言清单（218 条主回归）、canon 校验方法、当前状态（6 绿）、人工验收清单、缺陷记录 B-01~B-29

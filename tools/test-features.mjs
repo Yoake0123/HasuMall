@@ -204,5 +204,24 @@ ok(mainJs.includes("team-logo-sm") && mainJs.includes("images/teams/"), "音乐�
 ok(read("css/style.css").includes(".team-logo-sm"), "小队 logo 样式存在");
 ok(/\.cat-head\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/.test(read("css/style.css")), "音乐分类标题独占整行");
 
+/* ===== 2026-12-12 交互与观感收口（1–10 项） ===== */
+{
+  const cssA = read("css/style.css");
+  ok(!cssA.includes("--sky") && !read("css/features.css").includes("--sky") && !read("css/visualization.css").includes("--sky"), "旧水蓝令牌已退役，UI 态统一走 --accent-*");
+  ok(/--accent:\s*var\(--leaf-deep\)/.test(cssA) && /--accent-soft:\s*#eaf2e5/.test(cssA), "强调色令牌指向莲叶系");
+  ok(mainJs.includes("function contrastOf") && /var INK_DARK = "#1f1f1c";/.test(mainJs), "名牌字色改按 WCAG 对比度取最优");
+  ok(/\.tag\.t-sleez, \.tag\.t-mira, \.tag\.t-gen \{ color: #1f1f1c; \}/.test(cssA), "浅底队色胶囊用近黑字");
+  ok(read("characters.html").includes('<dialog class="modal"') && mainJs.includes("modal.showModal()") && !mainJs.includes("modal-backdrop") && !cssA.includes(".modal-backdrop"), "角色弹窗换原生 dialog");
+  ok(/\.modal-bar\s*\{[^}]*position: sticky/.test(cssA), "弹窗关闭键吸顶，不随内容滚走");
+  ok(/\.character-card:focus-visible\s*\{[^}]*outline: 2px solid/.test(cssA) && /\.character-card:active/.test(cssA), "角色卡焦点环与按压反馈分离");
+  ok((cssA.match(/:active/g) || []).length >= 8 && cssA.includes(".md-bar:focus-visible"), "全站补 :active 按压态与滑条焦点环");
+  ok(mainJs.includes("function loadFail(other)") && mainJs.includes("s.onerror = function () { loadFail(other); }"), "翻页载入失败有兜底而非卡在载入中");
+  ok((mainJs.match(/window.addEventListener\("popstate"/g) || []).length === 4, "剧情详情也响应前进/后退");
+  ok(/'<a href="story-detail\.html\?id=' \+ prev/.test(mainJs) && !mainJs.includes('href="#" data-goto'), "翻页链接是真 href，可中键/复制链接");
+  ok(/data-line="' \+ i \+ "-" \+ j/.test(mainJs) && cssA.includes(".sd-line.sd-line-hit") && mainJs.includes('classList.add("sd-line-hit")'), "注记能定位到台词行并高亮");
+  ok(mainJs.includes("没有符合条件的角色"), "角色筛选空态提示");
+  ok(/\.sd-chips \{ top: 72px; \}/.test(cssA), "移动端分节条避开 66px 头部");
+}
+
 console.log(fail ? "\nFEATURES 失败 " + fail + " 项" : "\nFEATURES-OK");
 process.exit(fail ? 1 : 0);

@@ -36,7 +36,7 @@
 .viz-section {
   padding: 52px 0 34px;
   scroll-margin-top: 84px;
-  border-bottom: 1px solid rgba(109, 179, 210, 0.14);
+  border-bottom: 1px solid rgba(47, 122, 82, 0.14);
 }
 .viz-section:last-of-type { border-bottom: 0; }
 .viz-section-head {
@@ -46,7 +46,7 @@
 .viz-kicker {
   display: block;
   margin-bottom: 4px;
-  color: var(--sky-deep);
+  color: var(--accent-deep);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 2.6px;
@@ -78,7 +78,7 @@
   font-family: var(--serif);
   font-size: 19px;
   letter-spacing: 1.5px;
-  color: var(--sky-dark);
+  color: var(--accent-dark);
 }
 .viz-card-head {
   display: flex;
@@ -97,8 +97,8 @@
 .viz-chart svg { display: block; width: 100%; min-width: 680px; height: auto; }
 .viz-chart { width: 100%; overflow-x: auto; }
 .viz-axis-text { font-size: 10px; fill: #8ba0ad; }
-.viz-axis-line { stroke: rgba(109, 179, 210, 0.35); stroke-width: 1; }
-.viz-grid-line { stroke: rgba(109, 179, 210, 0.16); stroke-width: 1; }
+.viz-axis-line { stroke: rgba(47, 122, 82, 0.35); stroke-width: 1; }
+.viz-grid-line { stroke: rgba(47, 122, 82, 0.16); stroke-width: 1; }
 .viz-axis-label {
   font-size: 10.5px;
   fill: #71838e;
@@ -179,7 +179,7 @@
   text-align: center;
 }
 .viz-matrix-cell.has { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
-.viz-matrix td.diag { background: rgba(109, 179, 210, 0.06); }
+.viz-matrix td.diag { background: rgba(47, 122, 82, 0.06); }
 .viz-matrix-cell:hover { outline: 2px solid rgba(31, 92, 61, 0.6); outline-offset: 1px; }
 .viz-dialogue-matrix { min-width: 680px; }
 
@@ -200,7 +200,7 @@
 .viz-top-block h4,
 .viz-top-list > h4 {
   margin: 0 0 6px;
-  color: var(--sky-dark);
+  color: var(--accent-dark);
   font-size: 12px;
   letter-spacing: 1px;
 }
@@ -277,7 +277,7 @@
 .viz-addr-cell.empty {
   cursor: pointer;
   background: transparent;
-  color: rgba(61, 127, 166, 0.35);
+  color: rgba(47, 122, 82, 0.35);
   font-size: 13px;
 }
 .viz-addr-cell:hover { outline: 2px solid rgba(31, 92, 61, 0.5); outline-offset: 1px; }
@@ -289,7 +289,7 @@
 .viz-addr-detail {
   margin-top: 16px;
   padding: 14px 16px;
-  border: 1px solid rgba(109, 179, 210, 0.22);
+  border: 1px solid rgba(47, 122, 82, 0.22);
   border-radius: 12px;
   background: linear-gradient(160deg, #f8fcfe, #eef7fb);
 }
@@ -304,7 +304,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--sky-dark);
+  color: var(--accent-dark);
   font-size: 14px;
   font-weight: 600;
 }
@@ -342,20 +342,20 @@
   align-items: center;
   gap: 5px;
   padding: 3px 8px;
-  border: 1px solid rgba(109, 179, 210, 0.22);
+  border: 1px solid rgba(47, 122, 82, 0.22);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.72);
   color: var(--ink-soft);
   font-size: 10.5px;
 }
-.viz-term b { color: var(--sky-dark); font-size: 10px; }
+.viz-term b { color: var(--accent-dark); font-size: 10px; }
 
 /* 山脊图 */
 .viz-ridge-area { transition: filter 0.18s; }
 .viz-ridge-area:hover { filter: saturate(1.35) brightness(0.96); }
 .viz-ridge-label {
   font-size: 11px;
-  fill: var(--sky-dark);
+  fill: var(--accent-dark);
   letter-spacing: 0.5px;
 }
 .viz-ridge-label tspan i { display: none; }
@@ -365,21 +365,21 @@
 .viz-network svg { display: block; width: 100%; min-width: 520px; height: auto; }
 .viz-node-label {
   font-size: 10.5px;
-  fill: var(--sky-dark);
+  fill: var(--accent-dark);
   letter-spacing: 0.2px;
 }
 .viz-node:hover circle { stroke: #fff; stroke-width: 3; }
-.viz-edge { stroke: rgba(61, 127, 166, 0.3); }
+.viz-edge { stroke: rgba(47, 122, 82, 0.3); }
 .viz-edge:hover { stroke: rgba(31, 92, 61, 0.7); }
 .viz-chord-edge {
-  stroke: rgba(61, 127, 166, 0.55);
+  stroke: rgba(47, 122, 82, 0.55);
   fill: none;
   transition: stroke 0.18s;
 }
 .viz-chord-edge:hover { stroke: rgba(20, 80, 52, 0.95); }
 .viz-team-label {
   font-size: 11px;
-  fill: var(--sky-dark);
+  fill: var(--accent-dark);
   font-weight: 600;
   letter-spacing: 0.4px;
 }
@@ -432,7 +432,7 @@
   display: block;
   min-width: 0;
   padding: 8px 9px 4px;
-  border: 1px solid rgba(109, 179, 210, 0.2);
+  border: 1px solid rgba(47, 122, 82, 0.2);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.76);
   color: inherit;
@@ -453,7 +453,7 @@
 }
 .viz-emotion-head span {
   flex: none;
-  color: var(--sky-deep);
+  color: var(--accent-deep);
   font-size: 9.5px;
   letter-spacing: 0.8px;
 }
@@ -561,3 +561,6 @@
   transition: opacity 0.12s ease, transform 0.12s ease;
 }
 .viz-tooltip.on { opacity: 1; transform: translateY(0); }
+
+/* 数据页可点元素的按压反馈 */
+.viz-anchor-nav a:active, .viz-global-era button:active, .viz-role-filter button:active { transform: translateY(1px); }
