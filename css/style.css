@@ -1882,3 +1882,25 @@ a.music-card::after, .character-card::after {
 .team-chip:active, .to-top:active {
   transform: translateY(1px) scale(.995);
 }
+
+/* Part 定位轴（2026-12-21）：右侧概览轴在剧本区就地展开为 Part 子级；窄屏改用剧本区顶部的细进度条 */
+.page-rail a.rail-part .rail-dot { width: 12px; opacity: 0.72; }
+.page-rail a.rail-part:hover .rail-dot { width: 18px; opacity: 1; background: rgba(47, 122, 82, 0.62); }
+.page-rail a.rail-part.active .rail-dot { width: 22px; opacity: 1; background: var(--leaf-deep); }
+.sd-chip.active { background: var(--leaf-deep); color: #fff; }
+.sd-progress { display: none; }
+@media (max-width: 1024px) {
+  .sd-progress {
+    display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 95;
+    height: 2px; opacity: 0; transition: opacity .2s ease;
+    background: rgba(47, 122, 82, 0.14);
+  }
+  .sd-progress.on { opacity: 1; }
+  .sd-progress i {
+    display: block; height: 100%; width: 0; border-radius: 2px;
+    background: var(--leaf-deep); transition: width 0.12s linear;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd-progress, .sd-progress i { transition: none; }
+}

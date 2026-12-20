@@ -503,9 +503,12 @@
     var targets = [];
     var links = [];
     var ticking = false;
+    var expanded = false;
+    var sig = "";
+    var activeEl = null;
 
     function labelOf(el) {
-      var label = el.getAttribute("data-toc");
+      var label = el.getAttribute("data-toc-part") || el.getAttribute("data-toc");
       if (!label) {
         var h = el.querySelector("h2, h3");
         label = h ? h.textContent : "";
@@ -513,18 +516,91 @@
       return label.replace(/\s+/g, " ").trim();
     }
 
+    function visible(el) { return el.getClientRects().length > 0; }
+
+    function blockNodes() {
+      var out = [];
+      var nodes = document.querySelectorAll("[data-toc]");
+      for (var i = 0; i < nodes.length; i++) {
+        var el = nodes[i];
+        if (el.hasAttribute("data-toc-part") || !visible(el) || !labelOf(el)) continue;
+        if (!el.id) el.id = "page-toc-" + i;
+        out.push(el);
+      }
+      return out;
+    }
+
+    function partNodes(host) {
+      var out = [];
+      if (!host) return out;
+      var kids = host.querySelectorAll("[data-toc-part]");
+      for (var i = 0; i < kids.length; i++) if (visible(kids[i])) out.push(kids[i]);
+      return out;
+    }
+
+    function pickIndex(els) {
+      var active = 0;
+      for (var i = 0; i < els.length; i++) {
+        if (els[i].getBoundingClientRect().top <= 140) active = i;
+      }
+      return active;
+    }
+
+    function render(list) {
+      rail.innerHTML = "";
+      links = [];
+      targets = [];
+      for (var i = 0; i < list.length; i++) {
+        var a = document.createElement("a");
+        a.href = "#" + list[i].el.id;
+        a.setAttribute("aria-label", list[i].label);
+        if (list[i].cls) a.className = list[i].cls;
+        a.innerHTML = '<span class="rail-label">' + esc(list[i].label) + '</span><i class="rail-dot" aria-hidden="true"></i>';
+        rail.appendChild(a);
+        targets.push(list[i].el);
+        links.push(a);
+      }
+      rail.classList.toggle("on", list.length >= 3);
+    }
+
     function setActive() {
       ticking = false;
-      if (!targets.length) return;
-      var active = 0;
-      for (var i = 0; i < targets.length; i++) {
-        if (targets[i].getBoundingClientRect().top <= 140) active = i;
+      var blocks = blockNodes();
+      if (!blocks.length) { rail.classList.remove("on"); return; }
+      var host = null, hostAt = -1;
+      for (var h = 0; h < blocks.length; h++) {
+        if (blocks[h].hasAttribute("data-toc-expand")) { host = blocks[h]; hostAt = h; break; }
       }
-      for (var k = 0; k < links.length; k++) {
-        var on = k === active;
-        links[k].classList.toggle("active", on);
-        if (on) links[k].setAttribute("aria-current", "true");
-        else links[k].removeAttribute("aria-current");
+      var parts = partNodes(host);
+      var bi = pickIndex(blocks);
+      expanded = !!host && hostAt === bi && parts.length >= 2;
+
+      var list = [];
+      if (expanded) {
+        for (var k = 0; k < hostAt; k++) list.push({ el: blocks[k], label: labelOf(blocks[k]) });
+        for (var p = 0; p < parts.length; p++) list.push({ el: parts[p], label: labelOf(parts[p]), cls: "rail-part" });
+        for (var m = hostAt + 1; m < blocks.length; m++) list.push({ el: blocks[m], label: labelOf(blocks[m]) });
+      } else {
+        for (var n = 0; n < blocks.length; n++) list.push({ el: blocks[n], label: labelOf(blocks[n]) });
+      }
+      var nextSig = expanded ? "e" + parts.length + "/" + blocks.length : "b" + blocks.length;
+      if (nextSig !== sig) { sig = nextSig; render(list); }
+      if (!links.length) return;
+
+      var idx = expanded ? hostAt + pickIndex(parts) : bi;
+      if (idx >= links.length) idx = links.length - 1;
+      for (var i = 0; i < links.length; i++) {
+        var on = i === idx;
+        links[i].classList.toggle("active", on);
+        if (on) links[i].setAttribute("aria-current", "true");
+        else links[i].removeAttribute("aria-current");
+      }
+      var el = targets[idx];
+      if (el !== activeEl) {
+        activeEl = el;
+        window.dispatchEvent(new CustomEvent("site:rail", {
+          detail: { id: el.id, label: labelOf(el), part: el.getAttribute("data-toc-part") || null }
+        }));
       }
     }
 
@@ -532,30 +608,6 @@
       if (ticking) return;
       ticking = true;
       requestAnimationFrame(setActive);
-    }
-
-    function build() {
-      targets = [];
-      links = [];
-      rail.innerHTML = "";
-      var nodes = document.querySelectorAll("[data-toc]");
-      var autoId = 0;
-      for (var n = 0; n < nodes.length; n++) {
-        var el = nodes[n];
-        var label = labelOf(el);
-        if (!label) continue;
-        if (!el.id) el.id = "page-toc-" + (autoId++);
-        if (el.getClientRects().length === 0) continue;
-        var a = document.createElement("a");
-        a.href = "#" + el.id;
-        a.setAttribute("aria-label", label);
-        a.innerHTML = '<span class="rail-label">' + esc(label) + '</span><i class="rail-dot" aria-hidden="true"></i>';
-        rail.appendChild(a);
-        targets.push(el);
-        links.push(a);
-      }
-      rail.classList.toggle("on", targets.length >= 3);
-      setActive();
     }
 
     function onScroll() {
@@ -566,9 +618,9 @@
 
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", requestSpy);
-    window.addEventListener("site:toc", build);
+    window.addEventListener("site:toc", function () { sig = ""; activeEl = null; requestSpy(); });
     window.addEventListener("hashchange", requestSpy);
-    build();
+    requestSpy();
     onScroll();
   }
 

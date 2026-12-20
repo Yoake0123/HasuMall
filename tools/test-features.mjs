@@ -242,5 +242,68 @@ ok(/\.cat-head\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/.test(read("css/style.css")),
   ok(/\.sd-chips \{ top: 72px; \}/.test(cssA), "移动端分节条避开 66px 头部");
 }
 
+/* ===== 2026-12-21 术语统一：咲く 的中译一律用「绽放」，不再用「开花」 ===== */
+{
+  const texts = [
+    read("story.html"), read("js/characters-data.js"),
+    read("js/search-index.js"), read("js/search-fulltext.js"), read("js/analytics-data.js"),
+    ...fs.readdirSync(path.join(ROOT, "js/stories")).map(f => read("js/stories/" + f)),
+    ...fs.readdirSync(path.join(ROOT, "js/stories-ja")).map(f => read("js/stories-ja/" + f)),
+    ...["01-情感线演变.txt", "02-时间线.txt", "03-角色性格变化.txt", "04-意象与伏笔.txt", "05-分话精读.txt"].map(f => read("LLLLstories/分析/" + f)),
+    ...fs.readdirSync(path.join(ROOT, "LLLLstories/分析/角色")).map(f => read("LLLLstories/分析/角色/" + f)),
+    ...fs.readdirSync(path.join(ROOT, "LLLLstories/译文")).map(f => read("LLLLstories/译文/" + f)),
+  ];
+  const joined = texts.join("\n");
+  ok(!joined.includes("开花"), "全站与语料统一用「绽放」，「开花」归零");
+  ok((joined.match(/绽放/g) || []).length >= 400, "「绽放」覆盖 400+ 处（含角色 / 精读 / 生成物）");
+}
+
+/* ===== 2026-12-21 术语统一：蓮ノ空→莲之空、スクールアイドルクラブ→学园偶像俱乐部 ===== */
+{
+  const tzh = full.map(l => l.t).join("\n");
+  const tja = full.map(l => l.j).join("\n");
+  ok(!/蓮ノ空|スクールアイドルクラブ/.test(tzh), "中文字幕里的 蓮ノ空 / スクールアイドルクラブ 归零");
+  ok(/莲之空女学院学园偶像俱乐部/.test(tzh) && (tzh.match(/学园偶像俱乐部/g) || []).length >= 380, "中文字幕统一为 莲之空 / 学园偶像俱乐部（380+ 处）");
+  ok(/蓮ノ空女学院スクールアイドルクラブ/.test(tja), "日文原文侧仍保留 蓮ノ空女学院スクールアイドルクラブ");
+  const cd = read("js/characters-data.js");
+  ok(!/蓮ノ空|スクールアイドルクラブ/.test(cd) && cd.includes("学园偶像俱乐部") && cd.includes("莲之空"), "角色档案中文同步改为 莲之空 / 学园偶像俱乐部");
+  const siteZh = read("js/analytics-data.js") + read("js/search-index.js");
+  ok(!/学园偶像俱乐部ブ/.test(siteZh), "批量替换无断字残留（学园偶像俱乐部ブ）");
+}
+
+/* ===== 2026-12-21 术语统一 D-50：片假名残留 / 蓮ノ派生名 / 绽放口径 ===== */
+{
+  const tzh = full.map(l => l.t).join("\n");
+  const tja = full.map(l => l.j).join("\n");
+  const tzhNoQ = tzh.replace(/「[^」]*」/g, "◇").replace(/『[^』]*』/g, "◇");
+  ok(!/バズ|ユニット|ステージ|ブルームマップ|プレーオフ|アナウンサー|ツマヨウ寺|ブルパ|ハロめぐ(?!讃歌)|バラード|オトナ|ベスト・オブ/.test(tzhNoQ), "剔除日文引文后，中文字幕里的本轮片假名残留归零");
+  ok(!/蓮ノ(大三角|小三角|小四辺形|小四边形|三連華|三连华|湖)/.test(tzh), "中文字幕里的 蓮ノ 派生绰号归零");
+  ok((tzh.match(/盛开/g) || []).length <= 1 && !/开出花来/.test(tzh), "「盛开」仅剩 105009 満開一处，「开出花来」归零");
+  ok((tzh.match(/爆火|爆款/g) || []).length >= 60, "爆火／爆款覆盖 60+ 处");
+  ok((tzh.match(/绽放/g) || []).length >= 300, "台词侧「绽放」覆盖 300+ 处（含花咲く与标题口径）");
+  ok((tzh.match(/莲之三连华/g) || []).length >= 12 && (tzh.match(/莲之大三角/g) || []).length >= 10, "莲之三连华 / 莲之大三角 落地");
+  ok(/BANG YOU グラビティ/.test(tzh) && /レディバグ/.test(tzh) && /蓮ノ休日/.test(tzh) && /かほめぐ♡じぇらーと/.test(tzh) && /ハロめぐ讃歌/.test(tzh), "官方曲名与洗牌小队名按口径保留日文");
+  ok(!/绽放[\u3041-\u3096]|爆火[\u3041-\u3096]|小队[\u3041-\u3096]|舞台[\u3041-\u3096]/.test(tzh), "替换无断字残留（绽放／爆火／小队／舞台 后接假名）");
+  ok(/花咲く/.test(tja) && /バズ/.test(tja) && /ユニット/.test(tja), "日文原文侧不受影响（花咲く／バズ／ユニット 仍在）");
+  const html = read("story.html") + read("index.html") + read("LLLLstories/分析/index.txt");
+  ok(html.includes("想要绽放！") && html.includes("想和大家一起绽放！"), "103001 / 105011 中译标题改为绽放口径");
+  ok(read("js/stories/103001.js").includes("想要绽放！") && read("js/stories/105011.js").includes("想和大家一起绽放！"), "js/stories 的 titleZh 同步绽放标题（引号保护曾漏掉此处）");
+  ok(html.includes("想要像花一样盛开！"), "文件名仍保留旧括注（行号与文件引用口径不断）");
+  const cd = read("js/characters-data.js");
+  ok(!/蓮ノ(大三角|三連華)/.test(cd) && cd.includes("莲之三连华") && cd.includes("哈啰めぐ"), "角色档案同步（莲之三连华 / 哈啰めぐ）");
+}
+
+/* ===== 2026-12-21 Part 定位轴：概览轴在剧本区展开为子级 + 窄屏进度条 ===== */
+{
+  const fj = read("js/features.js"), mj = read("js/main.js"), sc = read("css/style.css");
+  ok(fj.includes("data-toc-expand") && fj.includes("data-toc-part") && fj.includes('cls: "rail-part"'), "轴模块支持宿主展开为 Part 子级");
+  ok(fj.includes('new CustomEvent("site:rail"') && /expanded = !!host && hostAt === bi && parts\.length >= 2/.test(fj), "分节 ≥ 2 且命中宿主才展开，并派发 site:rail");
+  ok(mj.includes("data-toc-expand") && mj.includes("data-toc-part=") && mj.includes('id="sd-progress"'), "剧本宿主、分节与进度条节点齐备");
+  ok(/addEventListener\("site:rail"[\s\S]{0,400}sd-chip[\s\S]{0,400}classList\.toggle\("active", on\)/.test(mj), "顶部 tab 条随轴同步高亮");
+  ok(sc.includes(".page-rail a.rail-part .rail-dot") && sc.includes(".page-rail a.rail-part.active .rail-dot") && sc.includes(".sd-chip.active"), "Part 子级短横与当前 chip 样式就位");
+  ok(/\.sd-progress\s*\{\s*display: none;/.test(sc) && /@media \(max-width: 1024px\)[\s\S]*\.sd-progress\s*\{/.test(sc), "窄屏 ≤1024px 才出现进度条（与右侧轴隐藏同断点）");
+  ok(/\.page-rail a\.rail-part:hover \.rail-dot/.test(sc), "子级 hover 显式覆盖，避免被通用 hover 规则反超");
+}
+
 console.log(fail ? "\nFEATURES 失败 " + fail + " 项" : "\nFEATURES-OK");
 process.exit(fail ? 1 : 0);

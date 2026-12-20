@@ -120,6 +120,10 @@ for (const id of ALL) {
     ["日文原文可见", /class="ja" lang="ja">/.test(bodyHtml)],
     ["行号非旧口径", !/data-line="\d+-\d+"/.test(bodyHtml)],
     ["语言开关", html.includes('id="sd-lang"') && (html.match(/data-lang="/g) || []).length === 3],
+    // Part 定位轴：宿主声明可展开，每个分节都带 data-toc-part，窄屏进度条节点存在
+    ["Part 轴标注", html.includes("data-toc-expand") && html.includes('id="sd-progress"') &&
+      (bodyHtml.match(/data-toc-part="/g) || []).length === (bodyHtml.match(/<section class="sd-part"/g) || []).length &&
+      (bodyHtml.match(/data-toc-part="/g) || []).length > 0],
     ["场景行号可点", !html.includes('class="sd-scene-refs"') || /class="sd-scene-refs"><button type="button" class="sd-ref sd-ref-btn" data-part="\d+" data-line="\d+"/.test(html)],
     ["配平", tagBalance(html) === "ok"],
     // 12 名主要角色的名牌必须带内联代表色（未着色形态 = spk-xx">名字<）

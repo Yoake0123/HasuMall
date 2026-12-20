@@ -686,7 +686,41 @@
       chips.hidden = false;
       toggle.textContent = "收起全文剧本";
       ensureJa();
+      window.dispatchEvent(new Event("site:toc"));
     }
+
+    // 右侧 Part 定位轴 ⇄ 顶部 tab 条高亮同步；窄屏改用剧本区顶部的细进度条（只绑一次，render() 会随翻页重跑）
+    window.addEventListener("site:rail", function (e) {
+      var chipsEl = document.getElementById("sd-chips");
+      if (!chipsEl) return;
+      var m = /^part-(\d+)$/.exec((e.detail && e.detail.id) || "");
+      var all = chipsEl.querySelectorAll(".sd-chip");
+      for (var i = 0; i < all.length; i++) {
+        var on = !!m && all[i].getAttribute("data-part") === m[1];
+        all[i].classList.toggle("active", on);
+        if (on) all[i].setAttribute("aria-current", "true"); else all[i].removeAttribute("aria-current");
+      }
+    });
+
+    var progTick = false;
+    function syncProgress() {
+      progTick = false;
+      var sec = document.getElementById("sd-script");
+      var bar = document.getElementById("sd-progress");
+      var fill = bar && bar.querySelector ? bar.querySelector("i") : null;
+      if (!sec || !fill) return;
+      var r = sec.getBoundingClientRect();
+      var span = r.height - window.innerHeight;
+      bar.classList.toggle("on", r.top <= 140 && r.bottom >= 140 && !document.getElementById("sd-script-body").hidden);
+      fill.style.width = (span > 0 ? Math.min(Math.max(-r.top / span, 0), 1) * 100 : 0) + "%";
+    }
+    function requestProgress() {
+      if (progTick) return;
+      progTick = true;
+      requestAnimationFrame(syncProgress);
+    }
+    window.addEventListener("scroll", requestProgress, { passive: true });
+    window.addEventListener("resize", requestProgress);
 
     /* ---------- 日文原文 + 原文物理行号（按需载入 js/stories-ja/） ----------
        行号与原文同属一个文件：中文视图也要显示行号（精读小字的定位口径），
@@ -774,7 +808,7 @@
     }
     function scriptBodyHtml(p) {
       return p.parts.map(function (pt, i) {
-        return '<section class="sd-part" id="part-' + i + '">' +
+        return '<section class="sd-part" id="part-' + i + '" data-toc-part="' + esc(pt.label) + '">' +
           '<h3 class="sd-part-title">【' + esc(pt.label) + '】</h3>' +
           pt.lines.map(function (l, j) {
             var tk = SPEAKER_TEAM[l[0]] || "gen";
@@ -1091,7 +1125,8 @@
           '<h2 class="sd-block-title">分话精读<span class="sd-block-sub">对照正文见下方展开</span></h2>' +
           noteHtml +
         "</section>" +
-        '<section class="sd-script lang-' + langMode + '" id="sd-script" data-toc="' + scriptTitle() + '">' +
+        '<section class="sd-script lang-' + langMode + '" id="sd-script" data-toc="' + scriptTitle() + '" data-toc-expand>' +
+          '<div class="sd-progress" id="sd-progress" role="presentation"><i></i></div>' +
           '<div class="sd-script-bar">' +
             '<h2 class="sd-block-title" id="sd-script-title">' + scriptTitle() + "</h2>" +
             '<span class="sd-lang" id="sd-lang" role="group" aria-label="显示语言">' + langBarHtml() + "</span>" +
@@ -1118,6 +1153,7 @@
           body.hidden = true; chips.hidden = true;
           toggle.textContent = "展开全文剧本（" + p.lineCount + " 句）";
           toggle.scrollIntoView({ block: "center" });
+          window.dispatchEvent(new Event("site:toc"));
         }
       });
       var langEl = document.getElementById("sd-lang");
