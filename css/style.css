@@ -344,39 +344,37 @@ button { font-family: inherit; cursor: pointer; }
     linear-gradient(135deg, #ffe9f1, #f4aec9);
 }
 .face-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-content: center;
-  gap: 8px;
-  width: 256px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  width: min(260px, calc(100% - 24px));
 }
 .banner-chars .face {
   position: relative;
-  width: 58px;
-  height: 58px;
+  aspect-ratio: 1 / 1;
   overflow: hidden;
-  border-radius: 50%;
+  border-radius: 5px;
   background: #fff;
   box-shadow: 0 0 0 2px var(--ring, #fff), 0 4px 10px rgba(120, 60, 80, .16);
 }
 .banner-chars .face img {
-  position: absolute;
-  left: -36%;
-  top: -22%;
-  width: 172%;
-  max-width: none;
-  height: auto;
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover; object-position: center 30%;
 }
 .banner-chars .face.t-sleez { --ring: #68be8d; }
 .banner-chars .face.t-doll { --ring: #5383c3; }
 .banner-chars .face.t-mira { --ring: #e7609e; }
 .banner-chars .face.t-edel { --ring: #9d8de2; }
+.banner-chars .face.t-gen { --ring: #0d6f00; }
 
-.banner-story {
+.banner-story::before {
+  content: "";
+  position: absolute; inset: 0;
   background:
     linear-gradient(180deg, rgba(116, 190, 222, .08) 0%, rgba(33, 85, 115, .32) 100%),
     url("../images/banner-2.jpg") center 42% / cover no-repeat;
+  transition: transform 0.35s ease;
 }
 
 .banner-music {
@@ -407,8 +405,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 @media (max-width: 560px) {
   .entrance-card .card-banner { height: 195px; }
-  .face-grid { width: 240px; gap: 7px; }
-  .banner-chars .face { width: 54px; height: 54px; }
+  .face-grid { width: min(240px, calc(100% - 20px)); }
   .cover-grid { width: min(250px, calc(100% - 20px)); }
 }
 
@@ -532,7 +529,7 @@ a.team-chip:hover .team-go { color: var(--gold); }
 }
 .character-card:active { transform: translateY(-2px); }
 .character-card .avatar {
-  height: 190px;
+  aspect-ratio: 1728 / 1120;
   position: relative;
   display: flex; align-items: flex-end; justify-content: center;
   overflow: hidden;
@@ -632,11 +629,11 @@ dialog.modal::backdrop {
 
 .modal-head {
   display: grid;
-  grid-template-columns: 260px 1fr;
+  grid-template-columns: 1fr;
   gap: 0;
 }
 .modal-head .modal-avatar {
-  min-height: 300px;
+  aspect-ratio: 1728 / 1120;
   display: flex; align-items: flex-end; justify-content: center;
   position: relative;
   overflow: hidden;
@@ -844,7 +841,6 @@ dialog.modal::backdrop {
   .entrance-grid { grid-template-columns: 1fr; }
   .team-strip { grid-template-columns: repeat(2, 1fr); }
   .modal-head { grid-template-columns: 1fr; }
-  .modal-head .modal-avatar { min-height: 240px; }
 }
 
 @media (max-width: 720px) {
@@ -1631,6 +1627,7 @@ body {
 .cover-grid img, .banner-chars .face img { transition: transform 0.35s ease; }
 .entrance-card:hover .cover-grid img { transform: scale(1.07); }
 .entrance-card:hover .banner-chars .face img { transform: scale(1.08); }
+.entrance-card:hover .banner-story::before { transform: scale(1.07); }
 
 /* 角色卡：hover 用本人代表色染阴影与描边（color-mix 不支持时回退普通阴影） */
 .character-card:hover {
@@ -1656,7 +1653,8 @@ body {
   .footer-dots a,
   .footer-author-link,
   .cover-grid img,
-  .banner-chars .face img { transition: none; }
+  .banner-chars .face img,
+  .banner-story::before { transition: none; }
 }
 
 /* ============================================================

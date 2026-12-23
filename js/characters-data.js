@@ -6,7 +6,7 @@
 window.CHARACTERS_DATA = [
   {
     "id": "kaho",
-    "portrait": "images/characters/kaho.png",
+    "portrait": "images/characters/kaho.webp",
     "name": "日野下花帆",
     "nameJa": "日野下 花帆",
     "reading": "ひのした かほ",
@@ -27,7 +27,7 @@ window.CHARACTERS_DATA = [
   },
   {
     "id": "sayaka",
-    "portrait": "images/characters/sayaka.png",
+    "portrait": "images/characters/sayaka.webp",
     "name": "村野さやか",
     "nameJa": "村野 さやか",
     "reading": "むらの さやか",
@@ -48,7 +48,7 @@ window.CHARACTERS_DATA = [
   },
   {
     "id": "kozue",
-    "portrait": "images/characters/kozue.png",
+    "portrait": "images/characters/kozue.webp",
     "name": "乙宗梢",
     "nameJa": "乙宗 梢",
     "reading": "おとむね こずえ",
@@ -68,7 +68,7 @@ window.CHARACTERS_DATA = [
   },
   {
     "id": "tsuzuri",
-    "portrait": "images/characters/tsuzuri.png",
+    "portrait": "images/characters/tsuzuri.webp",
     "name": "夕霧綴理",
     "nameJa": "夕霧 綴理",
     "reading": "ゆうぎり つづり",
@@ -89,7 +89,7 @@ window.CHARACTERS_DATA = [
   },
   {
     "id": "rurino",
-    "portrait": "images/characters/rurino.png",
+    "portrait": "images/characters/rurino.webp",
     "name": "大沢瑠璃乃",
     "nameJa": "大沢 瑠璃乃",
     "reading": "おおさわ るりの",
@@ -110,7 +110,7 @@ window.CHARACTERS_DATA = [
   },
   {
     "id": "megumi",
-    "portrait": "images/characters/megumi.png",
+    "portrait": "images/characters/megumi.webp",
     "name": "藤島慈",
     "nameJa": "藤島 慈",
     "reading": "ふじしま めぐみ",
@@ -131,7 +131,7 @@ window.CHARACTERS_DATA = [
   },
   {
     "id": "ginko",
-    "portrait": "images/characters/ginko.png",
+    "portrait": "images/characters/ginko.webp",
     "name": "百生吟子",
     "nameJa": "百生 吟子",
     "reading": "ももせ ぎんこ",
@@ -152,7 +152,7 @@ window.CHARACTERS_DATA = [
   },
   {
     "id": "kosuzu",
-    "portrait": "images/characters/kosuzu.png",
+    "portrait": "images/characters/kosuzu.webp",
     "name": "徒町小鈴",
     "nameJa": "徒町 小鈴",
     "reading": "かちまち こすず",
@@ -173,7 +173,7 @@ window.CHARACTERS_DATA = [
   },
   {
     "id": "hime",
-    "portrait": "images/characters/hime.png",
+    "portrait": "images/characters/hime.webp",
     "name": "安養寺姫芽",
     "nameJa": "安養寺 姫芽",
     "reading": "あんようじ ひめ",
@@ -194,7 +194,7 @@ window.CHARACTERS_DATA = [
   },
   {
     "id": "seras",
-    "portrait": "images/characters/seras.png",
+    "portrait": "images/characters/seras.webp",
     "name": "セラス·柳田·リリエンフェルト",
     "nameJa": "セラス 柳田 リリエンフェルト",
     "reading": "セラス・やなぎた・リリエンフェルト",
@@ -215,7 +215,7 @@ window.CHARACTERS_DATA = [
   },
   {
     "id": "izumi",
-    "portrait": "images/characters/izumi.png",
+    "portrait": "images/characters/izumi.webp",
     "name": "桂城泉",
     "nameJa": "桂城 泉",
     "reading": "かつらぎ いずみ",
@@ -236,7 +236,7 @@ window.CHARACTERS_DATA = [
   },
   {
     "id": "sachi",
-    "portrait": "images/characters/sachi.png",
+    "portrait": "images/characters/sachi.webp",
     "name": "大賀美沙知",
     "nameJa": "大賀美 沙知",
     "reading": "おおがみ さち",
