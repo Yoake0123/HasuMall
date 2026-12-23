@@ -209,7 +209,7 @@ ok(!featJs.includes("viz-panel-story") && !featJs.includes("initVisualization"),
 ok(fs.existsSync("README.md") && read("README.md").includes("node tools/build-analytics.mjs"), "README 构建说明");
 ok(read("index.html").includes("banner-chars") && read("index.html").includes("images/characters/kaho.webp") && read("index.html").includes("banner-music") && read("index.html").includes("images/music/LACM-24468.jpg"), "首页栏目卡片使用本地图片拼图");
 ok(!read("index.html").includes("banner-sleez"), "旧纯色卡片头图已移除");
-ok((read("index.html").match(/class="face t-/g) || []).length === 12 && read("index.html").includes("images/characters/sachi.webp"), "角色卡展示 12 位（含沙知）");
+ok((read("index.html").match(/class="face c-/g) || []).length === 12 && read("index.html").includes("images/characters/sachi.webp"), "角色卡展示 12 位（含沙知）");
 ok(read("index.html").includes('class="cover-grid"') && (read("index.html").match(/images\/music\/LACM-/g) || []).length >= 3, "音乐卡为封面网格布局");
 ok(read("css/style.css").includes(".face-grid") && read("css/style.css").includes(".cover-grid"), "卡片网格样式存在");
 ok(["sleez","doll","mira","edel"].every(n => fs.existsSync("images/teams/" + n + ".png")), "四队 logo 文件存在");

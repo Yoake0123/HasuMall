@@ -355,18 +355,25 @@ button { font-family: inherit; cursor: pointer; }
   overflow: hidden;
   border-radius: 5px;
   background: #fff;
-  box-shadow: 0 0 0 2px var(--ring, #fff), 0 4px 10px rgba(120, 60, 80, .16);
+  box-shadow: 0 0 0 1.5px var(--ring, #fff), 0 4px 10px rgba(120, 60, 80, .16);
 }
 .banner-chars .face img {
   position: absolute; inset: 0;
   width: 100%; height: 100%;
   object-fit: cover; object-position: center 30%;
 }
-.banner-chars .face.t-sleez { --ring: #68be8d; }
-.banner-chars .face.t-doll { --ring: #5383c3; }
-.banner-chars .face.t-mira { --ring: #e7609e; }
-.banner-chars .face.t-edel { --ring: #9d8de2; }
-.banner-chars .face.t-gen { --ring: #0d6f00; }
+.banner-chars .face.c-kaho { --ring: #f8b500; }
+.banner-chars .face.c-sayaka { --ring: #5383c3; }
+.banner-chars .face.c-kozue { --ring: #68be8d; }
+.banner-chars .face.c-tsuzuri { --ring: #ba2636; }
+.banner-chars .face.c-rurino { --ring: #e7609e; }
+.banner-chars .face.c-megumi { --ring: #c8c2c6; }
+.banner-chars .face.c-ginko { --ring: #a2d7dd; }
+.banner-chars .face.c-kosuzu { --ring: #fad764; }
+.banner-chars .face.c-hime { --ring: #9d8de2; }
+.banner-chars .face.c-seras { --ring: #f56455; }
+.banner-chars .face.c-izumi { --ring: #1ebecd; }
+.banner-chars .face.c-sachi { --ring: #0d6f00; }
 
 .banner-story::before {
   content: "";
