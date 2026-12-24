@@ -779,7 +779,63 @@
     }
   }
 
+  /* 标签避让：按候选方位试位，越界或相撞就换，全失败则隐藏 */
+  function declutterMapLabels(box, x0, y0, x1, y1) {
+    var nodes = box.querySelectorAll(".viz-map-label");
+    if (!nodes.length) return;
+    var offsets = [
+      [7, -7, "start"], [7, 13, "start"], [-7, -7, "end"], [-7, 13, "end"],
+      [0, -14, "middle"], [0, 20, "middle"]
+    ];
+    var placed = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var t = nodes[i];
+      var ax = parseFloat(t.getAttribute("data-ax"));
+      var ay = parseFloat(t.getAttribute("data-ay"));
+      var shown = false;
+      for (var k = 0; k < offsets.length; k++) {
+        var o = offsets[k];
+        t.setAttribute("x", (ax + o[0]).toFixed(1));
+        t.setAttribute("y", (ay + o[1]).toFixed(1));
+        t.setAttribute("text-anchor", o[2]);
+        var b = t.getBBox();
+        if (b.x < x0 || b.x + b.width > x1 || b.y < y0 || b.y + b.height > y1) continue;
+        var clash = false;
+        for (var p = 0; p < placed.length; p++) {
+          var q = placed[p];
+          if (b.x < q.x + q.width && q.x < b.x + b.width && b.y < q.y + q.height && q.y < b.y + b.height) {
+            clash = true;
+            break;
+          }
+        }
+        if (clash) continue;
+        placed.push({ x: b.x, y: b.y, width: b.width, height: b.height });
+        shown = true;
+        break;
+      }
+      t.style.display = shown ? "" : "none";
+    }
+  }
+
   /* 章节叙事地图 */
+  var mapPlane = [0, 1];
+  function pcaMeta() {
+    return (data && data.narrativePca) || null;
+  }
+  function axisSide(idx, sign) {
+    var meta = pcaMeta();
+    if (!meta || !meta.loadings || !meta.loadings[idx]) return "";
+    var picked = [];
+    meta.loadings[idx].forEach(function (o) {
+      if (picked.length < 2 && Math.sign(o.loading) === sign) picked.push(o.label);
+    });
+    return picked.join(" · ");
+  }
+  function axisName(idx) {
+    var meta = pcaMeta();
+    var pct = meta && meta.explained ? Math.round(meta.explained[idx] * 1000) / 10 : 0;
+    return "叙事特征 " + (idx + 1) + "（" + pct.toFixed(1) + "%）";
+  }
   function renderSemanticMap() {
     var box = document.getElementById("viz-semantic-map");
     if (!box) return;
@@ -788,19 +844,37 @@
     var sx = function (x) { return L + x / 100 * iw; };
     var sy = function (y) { return T + (100 - y) / 100 * ih; };
     var groups = eraGroups();
-    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="章节叙事特征地图">';
+    var pa = mapPlane[0], pb = mapPlane[1];
+
+    function norm(arr) {
+      var mn = Math.min.apply(null, arr), mx = Math.max.apply(null, arr);
+      return arr.map(function (v) { return mx === mn ? 50 : (v - mn) / (mx - mn) * 100; });
+    }
+    var px = norm(stories.map(function (s) { return s.pc ? s.pc[pa] : 0; }));
+    var py = norm(stories.map(function (s) { return s.pc ? s.pc[pb] : 0; }));
+    var coord = {};
+    stories.forEach(function (s, i) { coord[s.id] = { x: px[i], y: py[i] }; });
+
+    var maxLen = maxOf(stories, function (s) { return s.avgLineLen || 0; });
+    var minLen = Math.min.apply(null, stories.map(function (s) { return s.avgLineLen || 0; }));
+    var lenSpan = (maxLen - minLen) || 1;
+    var themeLabel = {};
+    (data.themes || []).forEach(function (t) { themeLabel[t.id] = t.label; });
+
+    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="章节母题与情绪主成分地图">';
     svg += '<rect x="' + L + '" y="' + T + '" width="' + iw + '" height="' + ih + '" rx="14" fill="rgba(246,251,254,.55)" stroke="rgba(109,179,210,.18)"></rect>';
-    svg += '<text class="viz-axis-label" x="' + (L + iw / 2) + '" y="' + (H - 14) + '" text-anchor="middle">叙事特征 1</text>';
-    svg += '<text class="viz-axis-label" x="18" y="' + (T + ih / 2) + '" transform="rotate(-90 18 ' + (T + ih / 2) + ')" text-anchor="middle">叙事特征 2</text>';
+    svg += '<text class="viz-axis-label" x="' + (L + iw / 2) + '" y="' + (H - 14) + '" text-anchor="middle">' + esc(axisName(pa)) + "</text>";
+    svg += '<text class="viz-axis-label" x="18" y="' + (T + ih / 2) + '" transform="rotate(-90 18 ' + (T + ih / 2) + ')" text-anchor="middle">' + esc(axisName(pb)) + "</text>";
 
     var path = "";
     stories.forEach(function (s, i) {
-      path += (i ? " L " : "M ") + sx(s.x).toFixed(1) + " " + sy(s.y).toFixed(1);
+      var c = coord[s.id];
+      path += (i ? " L " : "M ") + sx(c.x).toFixed(1) + " " + sy(c.y).toFixed(1);
     });
     svg += '<path d="' + path + '" fill="none" stroke="rgba(61,127,166,.2)" stroke-width="1.2" stroke-dasharray="4 5"></path>';
 
     groups.forEach(function (grp) {
-      var pts = grp.list.map(function (s) { return { x: sx(s.x), y: sy(s.y) }; });
+      var pts = grp.list.map(function (s) { var c = coord[s.id]; return { x: sx(c.x), y: sy(c.y) }; });
       var hp = hull(pts);
       if (hp.length >= 4) {
         var d = "M " + hp[0].x.toFixed(1) + " " + hp[0].y.toFixed(1);
@@ -816,29 +890,82 @@
       key[grp.list[0].id] = true;
       key[grp.list[grp.list.length - 1].id] = true;
     });
-    stories.slice().sort(function (a, b) { return b.lineCount - a.lineCount; }).slice(0, 3).forEach(function (s) { key[s.id] = true; });
+    [px, py].forEach(function (arr) {
+      var order = stories.map(function (s, i) { return { id: s.id, v: arr[i] }; })
+        .sort(function (a, b) { return a.v - b.v; });
+      key[order[0].id] = true;
+      key[order[order.length - 1].id] = true;
+    });
 
     var labels = "";
     stories.forEach(function (s) {
-      var x = sx(s.x), y = sy(s.y);
-      var r = 3 + Math.sqrt(s.lineCount / maxOf(stories, function (q) { return q.lineCount; })) * 5;
+      var c = coord[s.id];
+      var x = sx(c.x), y = sy(c.y);
+      var r = 3.5 + Math.sqrt((s.avgLineLen - minLen) / lenSpan) * 4.5;
       var color = ERA_COLOR[s.era] || "#8fb8d8";
+      var top = Object.keys(s.themeShare || {}).map(function (k) {
+        return { k: k, v: s.themeShare[k] || 0 };
+      }).sort(function (a, b) { return b.v - a.v; }).slice(0, 2)
+        .map(function (o) { return (themeLabel[o.k] || o.k) + " " + Math.round(o.v * 100) + "%" }).join("，");
       svg += '<a href="story-detail.html?id=' + encodeURIComponent(s.id) + '" aria-label="' + esc(s.titleZh) + '">' +
         '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + color +
-        '" fill-opacity=".88" stroke="#fff" stroke-width="1"><title>' + esc(s.titleZh + " · " + s.era + " · " + num(s.lineCount) + " 句") + "</title></circle></a>";
+        '" fill-opacity=".88" stroke="#fff" stroke-width="1"><title>' +
+        esc(s.titleZh + " · " + s.era + " · " + num(s.lineCount) + " 句 · 句均长 " + (s.avgLineLen || 0).toFixed(1) + " · 母题：" + top) +
+        "</title></circle></a>";
       if (key[s.id]) {
-        labels += '<text class="viz-map-label" x="' + (x + 7).toFixed(1) + '" y="' + (y - 7).toFixed(1) + '">' + esc(shortTitle(s)) + "</text>";
+        labels += '<text class="viz-map-label" data-ax="' + x.toFixed(1) + '" data-ay="' + y.toFixed(1) +
+          '" x="' + (x + 7).toFixed(1) + '" y="' + (y - 7).toFixed(1) + '">' + esc(shortTitle(s)) + "</text>";
       }
     });
     svg += labels + "</svg>";
     box.innerHTML = svg;
+    declutterMapLabels(box, L, T, L + iw, T + ih);
+
+    var caption = document.getElementById("viz-semantic-axes");
+    if (caption) {
+      function side(idx) {
+        var pos = axisSide(idx, 1), neg = axisSide(idx, -1);
+        if (!pos && !neg) return "";
+        return "<b>" + esc(axisName(idx)) + "</b><span>" + esc(pos || "—") + "</span>" +
+          "<i>↔</i><span>" + esc(neg || "—") + "</span>";
+      }
+      caption.innerHTML = '<div class="viz-axis-chip">' + side(pa) + "</div>" +
+        '<div class="viz-axis-chip">' + side(pb) + "</div>";
+    }
 
     var legend = document.getElementById("viz-semantic-legend");
     if (legend) {
       legend.innerHTML = groups.map(function (grp) {
         return "<span><i style=\"background:" + (ERA_COLOR[grp.era] || "#8fb8d8") + "\"></i>" + esc(grp.era) + "</span>";
-      }).join("") + "<span>圆点大小 = 台词量</span>";
+      }).join("") + "<span>圆点大小 = 平均句长</span><span>虚线 = 阅读顺序</span>";
     }
+
+    var note = document.getElementById("viz-semantic-note");
+    if (note) {
+      var meta = pcaMeta();
+      if (meta && meta.explained) {
+        var sum2 = (meta.explained[pa] + meta.explained[pb]) * 100;
+        var sum3 = meta.explained.reduce(function (a, b) { return a + b; }, 0) * 100;
+        note.textContent = "特征为每章的 " + meta.dims + " 维母题与情绪占比；" + meta.method +
+          "，取前三主成分。当前平面保留 " + sum2.toFixed(1) + "% 的差异，三轴累计 " + sum3.toFixed(1) +
+          "%——剩下的差异投到二维里放不下，所以点距近不代表两章相似，此图用于看离群章节与整体梯度。" +
+          "底色凸包只表示该期点集的外轮廓。点击圆点进入章节详情。";
+      } else {
+        note.textContent = "坐标只表示相对位置。点击圆点进入章节详情。";
+      }
+    }
+  }
+  var mapPlaneFilter = document.getElementById("viz-map-plane");
+  if (mapPlaneFilter) {
+    mapPlaneFilter.addEventListener("click", function (e) {
+      var btn = e.target.closest("button[data-viz-plane]");
+      if (!btn) return;
+      var parts = btn.getAttribute("data-viz-plane").split(",");
+      mapPlane = [parseInt(parts[0], 10), parseInt(parts[1], 10)];
+      var buttons = mapPlaneFilter.querySelectorAll("button");
+      for (var i = 0; i < buttons.length; i++) buttons[i].classList.toggle("active", buttons[i] === btn);
+      renderSemanticMap();
+    });
   }
 
   /* 母题回声 */

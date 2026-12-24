@@ -21,6 +21,7 @@
 
 ```
 css/                 样式（style / features / visualization）
+fonts/               本地字体（Shippori Mincho 标题明朝体；misans/ MiSans 无衬线，384 个 unicode-range 子集按需加载）
 js/                  页面脚本与生成的数据
 js/stories/          46 篇剧情数据（window.STORY_PAGE）
 js/stories-ja/       46 篇日文原文（window.STORY_JA，含原文物理行号）
@@ -63,13 +64,14 @@ node tools/build-analytics.mjs
 ## 测试
 
 ```bash
-node tools/test-features.mjs        # FEATURES-OK：搜索索引、统计口径、页面接入、视觉令牌（258 条）
+node tools/test-features.mjs        # FEATURES-OK：搜索索引、统计口径、页面接入、视觉令牌（287 条）
 node tools/test-banner-probe.mjs    # BANNER-LOADING-OK：首屏与懒加载
 node tools/test-story-detail.mjs    # 剧情详情渲染（46 篇全量）、标签配平、分节可定位、行号锚点、file:// 翻页
 node tools/test-story-ja.mjs        # STORY-JA-OK：中日逐行对齐、原文行号口径、3,891 处引用可命中、假名折叠（25 条）
 node tools/test-char-colors.mjs     # 12 张角色卡与弹窗的代表色取色
 node tools/test-music-detail.mjs    # MUSIC-DETAIL-OK：播放器 5 个场景
 node tools/test-music-teams.mjs     # MUSIC-TEAMS-OK：音乐页小队分节
+node tools/test-browser.mjs         # BROWSER-CHECK-OK：无头 Chrome 走 file:// 巡检 9 个页面场景（控制台零错误、零失败请求、剧本展开行号、音频实测）
 ```
 
 ## 过程文档

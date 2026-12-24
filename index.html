@@ -25,7 +25,8 @@
       </span>
       </a>
       <nav aria-label="主导航">
-        <button class="nav-toggle" aria-label="展开菜单"><span></span><span></span><span></span></button>
+        <button class="nav-toggle" type="button" aria-label="展开菜单" aria-expanded="false" aria-controls="nav-list"><span></span><span></span><span></span></button>
+        <ul class="nav-list" id="nav-list">
         <ul class="nav-list">
           <li><a href="index.html" class="active">首页</a></li>
           <li><a href="characters.html">角色介绍</a></li>
@@ -45,7 +46,7 @@
     <!-- 轮播 Banner -->
     <section class="carousel" id="home" data-toc="首页" data-carousel aria-roledescription="carousel" aria-label="学院风光轮播">
       <div class="carousel-track">
-        <div class="carousel-slide slide-1">
+        <div class="carousel-slide slide-1" data-slide-modal="1" role="button" tabindex="0" aria-label="查看本站简介">
           <span class="slide-bg"><img src="images/banner-1.jpg" alt="蓮ノ空女学院正门与樱花並木" loading="eager" decoding="async"></span>
           <div class="slide-overlay"></div>
           <div class="slide-caption">
@@ -53,7 +54,7 @@
             <div class="zh">「Bloom the smile,Bloom the dream!」</div>
           </div>
         </div>
-        <div class="carousel-slide slide-2">
+        <div class="carousel-slide slide-2" data-slide-modal="2" role="button" tabindex="0" aria-label="查看本站简介">
           <span class="slide-bg"><img src="images/banner-2.jpg" alt="六人在展望台眺望夕阳" loading="lazy" decoding="async"></span>
           <div class="slide-overlay"></div>
           <div class="slide-caption">
@@ -61,7 +62,7 @@
             <div class="zh">「与你在同一片天空下——」</div>
           </div>
         </div>
-        <div class="carousel-slide slide-3">
+        <div class="carousel-slide slide-3" data-slide-modal="3" role="button" tabindex="0" aria-label="查看本站简介">
           <span class="slide-bg"><img src="images/banner-3.jpg" alt="十二人在樱花坡道前行" loading="lazy" decoding="async"></span>
           <div class="slide-overlay"></div>
           <div class="slide-caption">
@@ -95,7 +96,7 @@
               <small>「让大家的笑容全部绽放吧！」—— 日野下花帆（103期 第1話）</small>
             </div>
           </div>
-          <div class="img-placeholder reveal" style="width: 100%; max-width: 440px; margin: 0 auto; aspect-ratio: 1146 / 1706;">
+          <div class="img-placeholder about-figure reveal">
             <img src="images/about-campus.jpg" alt="蓮ノ空女学院12人仰望樱花主视觉" loading="lazy" decoding="async">
             <span class="ph-label">12人の桜見上げビジュアル · images/about-campus.jpg</span>
           </div>
@@ -243,8 +244,27 @@
     </div>
   </footer>
 
-  <script src="js/search-index.js"></script>
-  <script src="js/main.js"></script>
-  <script src="js/features.js"></script>
+  <!-- 轮播详情弹窗：三张图共用「本站简介」，正文直接修改下方 <p> 即可；重点词用 <strong> 加粗 -->
+  <dialog class="modal slide-modal" id="slide-modal" aria-labelledby="slide-modal-title">
+    <div class="modal-panel">
+      <div class="modal-bar"><button class="modal-close" type="button" data-slide-modal-close aria-label="关闭">✕</button></div>
+      <div class="modal-headinfo">
+        <h2 id="slide-modal-title">本站简介</h2>
+        <div class="slide-modal-body">
+          <p><strong>“Hasu Mall”</strong>这个站点名字neta了活动记录103期第一话剧情中<strong>日野下花帆</strong>对位居于山野中的偏僻学校附近没有大商场的抱怨而起。</p>
+          <p>本站是作者的前端课程期末项目，内容基于万代南梦宫旗下的大型多媒体企划LoveLive系列中第五代主要团体<strong>莲之空女学院学园偶像俱乐部</strong>运营了3年多、于2026年6月30日已停服的手游<strong>《Link! Like! Love Live!》</strong>公开的活动记录内容整理。</p>
+          <p>由于莲之空作为<strong>多媒体企划</strong>的特性：音乐、演出、动画、漫画、小说、游戏等多种媒体形式的内容相互交织，同时莲之空在手游运营时作为最重要特色的的“实时性”让剧情与现实的时间线推进有着极高的相关性：每个月分两次更新一话剧情，故事从2023年4月103期生入学到2026年3月毕业，再到106期生即将入学，粉丝们真正实时地参与其中，突破了传统剧情叙事的限制，这一点成为了该企划最独特也最珍贵的魅力。手游停服后这些内容成为了珍贵的史料，也是粉丝们共同的回忆。</p>
+          <p>作为本站的作者同时也是使用者，本人在对剧情等内容进行二次创作时往往会出现“那句台词在哪？”“那段剧情是哪一章那个Part中出现的？”这样的种种疑问，往往需要花费大量时间去查找剧情内容进行参考。因此我收集了从开服到停服期间剧情的所有文本内容，增加了<strong>对角色介绍、中日双语剧本、音乐信息的全局搜索功能</strong>，希望本站可以成为二次创作与同人圈子里的得力工具，能够帮助到更多在粉丝社群中因为剧情冗长的麻烦而不敢在这些地方迈出第一步的人。</p>
+          <p>在该企划的粉丝互联网社区中，存在着许多人因为活动记录剧情内容过于冗长、且叙事以群像性为主，不愿或难以完整观看所有内容的情况。针对这一痛点，本站以游戏中的剧情为核心蓝本，整理了<strong>角色、剧情与音乐</strong>的介绍内容，并提供了剧情时间线与音乐播放页等功能。更加便于粉丝群体的阅读与查找，并增加了对剧情内容的<strong>分析与解读以及数据可视化</strong>的实验性内容，增加了数据分析与统计学上的意义，以期为粉丝群体提供一个更为完整的、更实用的剧情资料站。</p>
+          <p>由于本人的技术水平和时间限制，因此在设计与开发过程中也有许多的限制与不足之处，望各位同好理解。如有更多的建议或意见，欢迎在页面底部的作者信息找到我与我交流。</p>
+          <p>注：本站所有内容均基于现有公开内容整理，角色、剧情与音乐信息仅做学术展示交流，不提供下载服务，版权非作者所有，请勿用于商业与盈利用途。</p>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="js/search-index.js" defer></script>
+  <script src="js/main.js" defer></script>
+  <script src="js/features.js" defer></script>
 </body>
 </html>

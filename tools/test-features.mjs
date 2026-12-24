@@ -83,6 +83,31 @@ ok(data.teamBridges.characters.every(c => c.id !== "sachi"), "兼任角色不参
 ok(data.stories.every(s => s.themes && s.themeShare && s.emotionByPart && Number.isFinite(s.x) && Number.isFinite(s.y)), "章节主题/情绪/坐标字段完整");
 ok(data.themes.length === 9 && data.emotions.length === 5, "主题与情绪维度");
 
+console.log("叙事地图 PCA");
+const np = data.narrativePca;
+ok(!!np && np.dims === 14, "叙事特征为 14 维母题+情绪（不再含结构特征）");
+ok(np.explained.length === 3 && np.explained.every(v => v > 0.05), "保留前三主成分且单轴不低于 5%");
+ok(np.explained[0] + np.explained[1] >= 0.25, "PC1+PC2 解释率 ≥ 25%");
+ok(np.explained.every((v, i) => i === 0 || v <= np.explained[i - 1]), "特征值按降序排列");
+const validLabels = new Set(data.themes.concat(data.emotions).map(t => t.label));
+ok(np.loadings.length === 3 && np.loadings.every(L => L.length === 4 &&
+  L.every(o => validLabels.has(o.label) && Number.isFinite(o.loading))), "载荷标签均来自母题/情绪且为有限数");
+ok(np.loadings.every(L => L.some(o => o.loading > 0) && L.some(o => o.loading < 0)), "每根轴两侧都有可标注的特征");
+function pearson(a, b) {
+  const n = a.length, ma = a.reduce((x, y) => x + y, 0) / n, mb = b.reduce((x, y) => x + y, 0) / n;
+  let s = 0, va = 0, vb = 0;
+  for (let i = 0; i < n; i++) { s += (a[i] - ma) * (b[i] - mb); va += (a[i] - ma) ** 2; vb += (b[i] - mb) ** 2; }
+  return s / Math.sqrt(va * vb);
+}
+const xs = data.stories.map(s => s.x), ys = data.stories.map(s => s.y);
+[["分节数", s => s.sections], ["平均句长", s => s.avgLineLen], ["台词量", s => s.lineCount],
+  ["章节序号", (s, i) => i]].forEach(([nm, f]) => {
+  const v = data.stories.map(f);
+  ok(Math.abs(pearson(v, xs)) <= 0.9 && Math.abs(pearson(v, ys)) <= 0.9, nm + " 不垄断任何一根轴（|r| ≤ 0.9）");
+});
+ok(data.stories.every(s => s.x >= 0 && s.x <= 100 && s.y >= 0 && s.y <= 100), "地图坐标落在 0~100");
+ok(data.stories.every(s => Array.isArray(s.pc) && s.pc.length === 3 && s.pc.every(Number.isFinite)), "每章带三轴原始得分");
+
 console.log("页面接入");
 for (const page of ["index.html", "characters.html", "story.html", "story-detail.html",
   "music.html", "music-detail.html", "visualization.html"]) {
@@ -99,6 +124,10 @@ const viz = read("visualization.html");
   "viz-team-bridge", "viz-team-bridge-top", "viz-ridgeline", "viz-motif-river", "viz-motif-legend",
   "viz-semantic-map", "viz-semantic-legend", "viz-echo-arcs", "viz-echo-legend", "viz-emotion-arcs"]
   .forEach(id => ok(viz.includes('id="' + id + '"'), "数据页含 #" + id));
+["viz-map-plane", "viz-semantic-axes", "viz-semantic-note"]
+  .forEach(id => ok(viz.includes('id="' + id + '"'), "叙事地图含 #" + id));
+ok((viz.match(/data-viz-plane="/g) || []).length === 3, "叙事地图有三组主轴切换");
+ok(!viz.includes("相近的章节在图上靠近"), "叙事地图不再承诺二维相似性");
 ok(viz.includes("js/analytics-data.js"), "数据页引入统计脚本");
 ok(viz.includes("js/visualization.js"), "数据页引入可视化脚本");
 ok(viz.includes("css/visualization.css"), "数据页引入可视化样式");
@@ -209,6 +238,28 @@ ok(!featJs.includes("viz-panel-story") && !featJs.includes("initVisualization"),
 ok(fs.existsSync("README.md") && read("README.md").includes("node tools/build-analytics.mjs"), "README 构建说明");
 ok(read("index.html").includes("banner-chars") && read("index.html").includes("images/characters/kaho.webp") && read("index.html").includes("banner-music") && read("index.html").includes("images/music/LACM-24468.jpg"), "首页栏目卡片使用本地图片拼图");
 ok(!read("index.html").includes("banner-sleez"), "旧纯色卡片头图已移除");
+{
+  const idx = read("index.html");
+  const slideTags = idx.match(/<div class="carousel-slide[^>]*>/g) || [];
+  ok(slideTags.length === 3 && slideTags.every((t, i) => t.includes('data-slide-modal="' + (i + 1) + '"') && t.includes('role="button"') && t.includes('tabindex="0"')), "轮播整卡可点：3 张 slide 带 data-slide-modal + 键盘可达");
+  ok(!idx.includes("slide-more") && !read("css/style.css").includes(".slide-more"), "「查看详情」按钮及其样式已移除");
+  ok(read("css/style.css").includes(".carousel-slide:hover .slide-bg"), "轮播悬停放大样式就位");
+{
+  const sans = (read("css/style.css").match(/--sans:\s*([^;]+);/) || [])[1] || "";
+  ok(sans.startsWith('"MiSans"'), "默认无衬线字体栈以 MiSans 开头");
+  ok(read("css/style.css").includes('@import url("../fonts/misans/misans.css")'), "style.css 引入 MiSans 子集");
+  const misansCss = fs.readFileSync(path.join(ROOT, "fonts/misans/misans.css"), "utf8");
+  const weights = [...new Set(misansCss.match(/font-weight:\d+/g))].sort();
+  ok(weights.join(",") === "font-weight:400,font-weight:500,font-weight:600,font-weight:700", "MiSans 四字重已映射为 400/500/600/700");
+  ok((misansCss.match(/@font-face/g) || []).length === 384 && fs.readdirSync(path.join(ROOT, "fonts/misans")).filter((f) => f.endsWith(".woff2")).length === 384, "MiSans 384 子集 CSS 与 woff2 一一对应");
+  ok(!read("css/style.css").includes('"PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Segoe UI", system-ui, sans-serif;') || sans.includes("MiSans"), "--sans 旧栈保留为回退链");
+  const cssAll = read("css/style.css") + read("css/features.css") + read("css/visualization.css");
+  ok(!cssAll.includes("font-size-adjust"), "字号方案改用直接放大，font-size-adjust 已全线移除");
+  ok(/body\s*\{[^}]*font-size:\s*17\.5px/.test(read("css/style.css")), "body 默认继承字号 17.5px（16×1.085）");
+  ok(read("css/style.css").includes(".modal-headinfo h2 { font-family: var(--serif); font-size: 26px"), "衬线标题字号未被放大");
+  ok(read("css/style.css").includes(".slide-modal-body { margin-top: 16px; font-size: 16.5px"), "无衬线正文已随批放大（15→16.5）");
+}
+}
 ok((read("index.html").match(/class="face c-/g) || []).length === 12 && read("index.html").includes("images/characters/sachi.webp"), "角色卡展示 12 位（含沙知）");
 ok(read("index.html").includes('class="cover-grid"') && (read("index.html").match(/images\/music\/LACM-/g) || []).length >= 3, "音乐卡为封面网格布局");
 ok(read("css/style.css").includes(".face-grid") && read("css/style.css").includes(".cover-grid"), "卡片网格样式存在");

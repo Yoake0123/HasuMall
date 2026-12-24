@@ -118,7 +118,8 @@ node tools/build-music-data.mjs && node tools/build-music-files.mjs
 totals        { stories:46, lines:54481, words:947908, sections:398, characters:12 }
 characters[12] { id,name,nameJa,team,color,generation,totalLines,eras,chapters,topPartners }
 stories[46]    { id,index,era,date,titleZh,titleJa,words,sections,lineCount,speakers,
-                 themes,themeTotal,themeShare,emotionByPart,avgLineLen,monologueRatio,x,y }
+                 themes,themeTotal,themeShare,emotionByPart,avgLineLen,monologueRatio,x,y,pc[3] }
+narrativePca   { dims:14, method, explained:[3], loadings:[3][4] }  // 叙事地图轴口径与载荷（D-52）
 cooccurrence[65] { a,b,count,eras:{103期,104期,105期,特别篇} }
 turns[126]       { a,b,count,eras }              // 接话（A 说完 B 接）
 addresses[124]   { a,b,count,honorific(0爱称/1敬称/2混用),terms:[{term,count}],eras }
@@ -263,6 +264,16 @@ emotions[5]      { id,label,color }     // 例：joy 喜悦
     - **窄屏**：轴在 ≤1024px 本就隐藏，同断点下 `#sd-progress` 变成剧本区顶部 sticky 2px 进度条（宽度＝剧本区已滚比例，`prefers-reduced-motion` 下关掉宽度过渡）。
     - **坑**：`render()` 随翻页重跑，**轴同步与进度条监听必须绑在 `initStoryDetail` 的一次性区**（见 main.js 里「以下函数与 root 监听只绑定一次」注释），绑进 render 会每翻一话累加一个 window 监听。另外 `.page-rail a.rail-part .rail-dot` 与通用 hover 规则同特异性，子级 hover 必须显式写一条，否则 hover 不放大。
     - **验证**：`test-features` 251 → **258 条**（+7：轴展开、≥2 门槛与事件、三处标注、chip 同步、样式齐备、断点一致、hover 覆盖），`test-story-detail` 每篇 +1 条「Part 轴标注」；headless Chrome 1440×900 与 390×844 实拍复核。
+22. **章节叙事地图改语义 PCA + 三轴切换（2026-12-24，决策 D-52）**：起因是复核发现旧地图的两根轴的 r 相关性 = **0.999 / 0.972**，实际画的是「分节数 × 平均句长」，与卡片宣称的「主题+说话人+情绪+结构」无关。根因是 31 维特征**没有按列标准化**：分节数方差是母题占比的 **2375 倍**，协方差矩阵里语义特征被量纲压成噪声。
+    - **先试算再定方案**（只读，未落盘）：6 种特征方案 + 4 种降维算法对比。结论是**光加 z-score 不够**——12 维角色占比是和为 1 的成分数据，标准化后互相抵消，31 维 z-score 只剩 PC1+PC2 = 27.0%。换经典 MDS 也救不了：二维距离与真实语义距离相关仅 0.16~0.36。**46 章的母题/情绪组合近乎各向同性，不存在可靠的二维流形**，所以「相近的章节在图上靠近」这句话在任何二维投影下都不成立，必须改文案而不是硬凑算法。
+    - **最终口径**：特征改 14 维（9 母题 + 5 情绪），统一 `log1p(share × 100)` 压长尾再 z-score。变换选型差距仅 3 个百分点（none 33.6 / log1p 31.9 / sqrt 35.2 / both 34.0），选 both 是因为三轴累计最高（46.3%）。结果 **PC1 34.3%（1+2）**：PC1 = 绽放·希望·梦 ↔ 紧张·迷惘（情绪极性），PC2 = 桜·毕业·迷惘 ↔ 舞台（终章意象）。
+    - **两个算法层修正**：① 幂迭代 + Hotelling deflation 240 轮**不收敛**，把 PC3 方差混进 PC2（报 13.8%，Jacobi 真值 8.1%），y 轴方向本身是偏的 → 换 **Jacobi 旋转求全谱**。写 Jacobi 时漏掉「行旋转」那一趟（对称矩阵需列旋转 + 行旋转 + 特征向量旋转三趟）会让特征值全负，已修正并加降序断言。② 去掉「PC1 与章节序号同号」的强制翻转，改「最大绝对载荷为正」——同样确定性可复现，但不掺时间信息；改后 `x` 与章节序号 r = 0.50 属**涌现**，可作论据。
+    - **前端**：`stories[i].pc[3]` 存原始得分，前端按所选平面 min-max 缩放，三按钮切 1×2 / 1×3 / 2×3；轴标签由 `narrativePca.loadings` 自动生成（`叙事特征 1（20.0%）` + 卡片上方 chip 显示正负两侧 top2）；圆点大小从 `lineCount`（与旧 x 冗余，r = 0.816）改 `avgLineLen`；标签点改为「每期首末 + 当前平面四极值」随切换重算；tooltip 补句均长与母题 top2。
+    - **标签避让**：`declutterMapLabels()` 在 `innerHTML` 之后跑一遍，用 `getBBox()`（SVG 用户单位，与视口无关）对每条标签试 6 个候选方位（右上/右下/左上/左下/正上/正下，配 `start|end|middle` 锚点），越出绘图区或与已放置标签相撞就换，六个都失败则 `display:none`。注记里的解释率必须**按当前平面动态取**——写死「二维只装得下三成」在 2×3 平面上是 26.3%，属于数字分叉。
+    - **实拍 QA**：内置浏览器 1707×1019 下三个平面各自量测——46 点全渲染、标签 11/12/11 条**全部可见且零重叠、零越界**，圆点半径 7.8~17.8px，横向无裁切，console 零 error/warn。切平面后轴名、chip、注记百分比同步变更（34.3% / 32.0% / 26.3%）。
+    - **坑（复用要点）**：`node -e` 里算标准差写成 `X.reduce((a,r)=>r.map((v,j)=>a[j]+v*v, Array(m).fill(0)))`——`map` 第二参是 **thisArg 不是初始值**，且 `reduce` 少给初始值会让首行取到未平方的原始值，标准差全错、据此得出的「四万倍」是假的（真值 2375 倍）。凡手写统计，务必用独立实现（Jacobi vs 幂迭代）交叉验证，并直接算轴与原始变量的 Pearson r 做对照。
+    - **产物安全**：`analytics-data.js` 是 140KB 全量重生成物。改前备份到临时目录，构建后逐字段 diff 确认 `totals/characters/cooccurrence/turns/addresses/echoes/teamBridges/themes/emotions` **全部相同**、stories 仅 `x/y/pc` 变化；连跑两次 md5 一致（`754ef838…`）证明新实现确定可复现。
+    - **验证**：`test-features` 258 → **275 条**（+17：14 维、单轴 ≥5%、PC1+PC2 ≥25%、降序、载荷标签合法、每轴两侧可标注、分节数/句长/台词量/章节序号四者 \|r\| ≤ 0.9 防垄断、坐标落 0~100、三轴得分齐备、三个新 id、三组切换按钮、旧承诺文案已移除），7 个 harness 全绿。
 
 ---
 
@@ -271,7 +282,7 @@ emotions[5]      { id,label,color }     // 例：joy 喜悦
 ### 8.1 无头测试（改完必跑，7 个全绿）
 
 ```bash
-node tools/test-features.mjs       # 主回归 258 条：搜索索引/统计口径/页面接入/导航/A–F/拼图/logo/中日对照与行号/页脚作者/术语统一（D-48·D-49·D-50）→ FEATURES-OK
+node tools/test-features.mjs       # 主回归 275 条：搜索索引/统计口径/页面接入/导航/A–F/拼图/logo/中日对照与行号/页脚作者/术语统一（D-48·D-49·D-50）/叙事地图 PCA（D-52）→ FEATURES-OK
 node tools/test-banner-probe.mjs   # 首屏 Banner 加载策略 → BANNER-LOADING-OK
 node tools/test-story-detail.mjs   # 剧情详情渲染 + 标签配平 + 行号锚点 + file:// 翻页
 node tools/test-story-ja.mjs     # 中日逐行对齐 + 原文行号口径 + 假名折叠 → STORY-JA-OK

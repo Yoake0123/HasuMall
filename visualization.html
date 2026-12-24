@@ -234,12 +234,18 @@
             <div class="viz-card-head">
               <div>
                 <h3>章节叙事地图</h3>
-                <p class="viz-card-sub">把每章的主题构成、说话人构成、情绪与结构特征做 PCA 降维。相近的章节在图上靠近；底色为各期凸包。</p>
+                <p class="viz-card-sub">按每章的母题与情绪构成做主成分分析，投影到差异最大的两个方向。切换主轴观察不同切面；颜色与底色为所属期别。</p>
+              </div>
+              <div class="viz-role-filter" id="viz-map-plane" aria-label="叙事主轴切换">
+                <button class="active" type="button" data-viz-plane="0,1">特征 1 × 2</button>
+                <button type="button" data-viz-plane="0,2">特征 1 × 3</button>
+                <button type="button" data-viz-plane="1,2">特征 2 × 3</button>
               </div>
             </div>
+            <div class="viz-axis-caption" id="viz-semantic-axes"></div>
             <div class="viz-chart" id="viz-semantic-map"></div>
             <div class="viz-legend" id="viz-semantic-legend"></div>
-            <p class="viz-note">坐标只表示相对位置，不对应真实地理位置。点击圆点进入章节详情。</p>
+            <p class="viz-note" id="viz-semantic-note"></p>
           </article>
 
           <article class="viz-card span-2 reveal">
@@ -348,10 +354,10 @@
     </div>
   </footer>
 
-  <script src="js/search-index.js"></script>
-  <script src="js/analytics-data.js"></script>
-  <script src="js/main.js"></script>
-  <script src="js/features.js"></script>
-  <script src="js/visualization.js"></script>
+  <script src="js/search-index.js" defer></script>
+  <script src="js/analytics-data.js" defer></script>
+  <script src="js/main.js" defer></script>
+  <script src="js/features.js" defer></script>
+  <script src="js/visualization.js" defer></script>
 </body>
 </html>

@@ -329,84 +329,110 @@ Object.keys(chars).forEach(id => {
     .map(p => ({ id: p.a === id ? p.b : p.a, count: p.count }));
 });
 
-/* 叙事特征 PCA：主题构成 + 说话人构成 + 情绪 + 结构 */
-function pca2(rows) {
-  const n = rows.length, m = rows[0].length;
-  const mean = Array(m).fill(0);
-  rows.forEach(r => r.forEach((v, j) => { mean[j] += v / n; }));
-  const X = rows.map(r => r.map((v, j) => v - mean[j]));
-
-  const C = Array.from({ length: m }, () => Array(m).fill(0));
-  for (let i = 0; i < m; i++) {
-    for (let j = 0; j < m; j++) {
-      let s = 0;
-      for (let k = 0; k < n; k++) s += X[k][i] * X[k][j];
-      C[i][j] = s / (n - 1);
-    }
-  }
-
-  function eigen(M) {
-    let v = Array.from({ length: m }, (_, i) => Math.sin((i + 1) * 12.9898) * 0.5 + 0.1);
-    for (let iter = 0; iter < 240; iter++) {
-      const w = Array(m).fill(0);
-      for (let i = 0; i < m; i++) {
-        let s = 0;
-        for (let j = 0; j < m; j++) s += M[i][j] * v[j];
-        w[i] = s;
-      }
-      const norm = Math.sqrt(w.reduce((a, b) => a + b * b, 0)) || 1;
-      v = w.map(x => x / norm);
-    }
-    let lambda = 0;
+/* 叙事特征 PCA：母题构成 + 情绪构成（14 维，log1p + z-score，Jacobi 全谱取前三轴） */
+function jacobiEigen(M) {
+  const m = M.length;
+  const J = M.map(r => r.slice());
+  const V = Array.from({ length: m }, (_, i) => Array.from({ length: m }, (_, j) => (i === j ? 1 : 0)));
+  for (let sweep = 0; sweep < 400; sweep++) {
+    let p = 0, q = 1, best = 0;
     for (let i = 0; i < m; i++) {
-      let s = 0;
-      for (let j = 0; j < m; j++) s += M[i][j] * v[j];
-      lambda += v[i] * s;
+      for (let j = i + 1; j < m; j++) {
+        if (Math.abs(J[i][j]) > best) { best = Math.abs(J[i][j]); p = i; q = j; }
+      }
     }
-    return { v, lambda };
+    if (best < 1e-11) break;
+    const phi = 0.5 * Math.atan2(2 * J[p][q], J[p][p] - J[q][q]);
+    const c = Math.cos(phi), si = Math.sin(phi);
+    for (let k = 0; k < m; k++) {
+      const a = J[k][p], b = J[k][q];
+      J[k][p] = c * a - si * b;
+      J[k][q] = si * a + c * b;
+    }
+    for (let k = 0; k < m; k++) {
+      const a = J[p][k], b = J[q][k];
+      J[p][k] = c * a - si * b;
+      J[q][k] = si * a + c * b;
+    }
+    for (let k = 0; k < m; k++) {
+      const a = V[k][p], b = V[k][q];
+      V[k][p] = c * a - si * b;
+      V[k][q] = si * a + c * b;
+    }
   }
-
-  const e1 = eigen(C);
-  for (let i = 0; i < m; i++) {
-    for (let j = 0; j < m; j++) C[i][j] -= e1.lambda * e1.v[i] * e1.v[j];
-  }
-  const e2 = eigen(C);
-
-  const s1 = X.map(row => row.reduce((s, v, i) => s + v * e1.v[i], 0));
-  const s2 = X.map(row => row.reduce((s, v, i) => s + v * e2.v[i], 0));
-
-  let corr = 0;
-  for (let i = 0; i < n; i++) corr += (i - (n - 1) / 2) * s1[i];
-  const sign = corr < 0 ? -1 : 1;
-
-  function scale(arr) {
-    const min = Math.min.apply(null, arr), max = Math.max.apply(null, arr);
-    return arr.map(v => (max === min ? 50 : (v - min) / (max - min) * 100));
-  }
-  return { x: scale(s1.map(v => v * sign)), y: scale(s2) };
+  return Array.from({ length: m }, (_, i) => ({
+    lambda: J[i][i],
+    vector: V.map(r => r[i])
+  })).sort((a, b) => b.lambda - a.lambda);
 }
 
-const featureIds = Object.keys(THEME_TERMS);
-const pcaRows = stories.map(s => {
-  const row = featureIds.map(id => s.themeShare[id] || 0);
-  Object.keys(chars).forEach(id => {
-    row.push(s.lineCount ? (s.speakers[id] || 0) / s.lineCount : 0);
-  });
+const semanticLabels = Object.keys(THEME_TERMS).map(id => THEME_LABEL[id])
+  .concat(Object.keys(EMOTION_TERMS).map(id => EMOTION_LABEL[id]));
+
+/* 母题与情绪都是长尾占比，统一 log1p 压尾再 z-score，避免少数极端章主导方差 */
+const semanticRows = stories.map(s => {
+  const row = Object.keys(THEME_TERMS).map(id => Math.log1p((s.themeShare[id] || 0) * 100));
   Object.keys(EMOTION_TERMS).forEach(id => {
     const total = s.emotionByPart.reduce((n, p) => n + (p.emotions[id] || 0), 0);
-    row.push(s.lineCount ? total / s.lineCount : 0);
+    row.push(Math.log1p((s.lineCount ? total / s.lineCount : 0) * 100));
   });
-  row.push(Math.log(s.lineCount || 1));
-  row.push(Math.log(s.words || s.lineCount * 18 || 1));
-  row.push(s.sections || 0);
-  row.push(s.avgLineLen || 0);
-  row.push(s.monologueRatio || 0);
   return row;
 });
-const pca = pca2(pcaRows);
+
+function pcaSemantic(rows, labels) {
+  const n = rows.length, m = labels.length;
+  const mean = Array(m).fill(0);
+  rows.forEach(r => r.forEach((v, j) => { mean[j] += v / n; }));
+  let X = rows.map(r => r.map((v, j) => v - mean[j]));
+  const ss = Array(m).fill(0);
+  X.forEach(r => r.forEach((v, j) => { ss[j] += v * v; }));
+  const sd = ss.map(v => Math.sqrt(v / n));
+  X = X.map(r => r.map((v, j) => v / (sd[j] || 1)));
+
+  const C = Array.from({ length: m }, (_, i) => Array.from({ length: m }, (_, j) => {
+    let acc = 0;
+    for (let k = 0; k < n; k++) acc += X[k][i] * X[k][j];
+    return acc / (n - 1);
+  }));
+  const total = C.reduce((a, r, i) => a + r[i], 0);
+
+  const axes = jacobiEigen(C).slice(0, 3).map(e => {
+    let pivot = 0;
+    e.vector.forEach((v, i) => { if (Math.abs(v) > Math.abs(e.vector[pivot])) pivot = i; });
+    const flip = e.vector[pivot] < 0 ? -1 : 1;
+    const vector = e.vector.map(v => v * flip);
+    return {
+      explained: Number((e.lambda / total).toFixed(4)),
+      scores: X.map(r => r.reduce((a, v, i) => a + v * vector[i], 0)),
+      loadings: vector
+        .map((v, i) => ({ label: labels[i], loading: Number(v.toFixed(3)) }))
+        .sort((a, b) => Math.abs(b.loading) - Math.abs(a.loading))
+        .slice(0, 4)
+    };
+  });
+
+  return { dims: m, axes };
+}
+
+const pcaResult = pcaSemantic(semanticRows, semanticLabels);
+
+const narrativePca = {
+  dims: pcaResult.dims,
+  method: "母题与情绪占比 log1p + z-score + Jacobi 全谱",
+  explained: pcaResult.axes.map(a => a.explained),
+  loadings: pcaResult.axes.map(a => a.loadings)
+};
+
+function scaleAxis(arr) {
+  const min = Math.min.apply(null, arr), max = Math.max.apply(null, arr);
+  return arr.map(v => (max === min ? 50 : (v - min) / (max - min) * 100));
+}
+const axisX = scaleAxis(pcaResult.axes[0].scores);
+const axisY = scaleAxis(pcaResult.axes[1].scores);
 stories.forEach((s, i) => {
-  s.x = pca.x[i];
-  s.y = pca.y[i];
+  s.x = Number(axisX[i].toFixed(2));
+  s.y = Number(axisY[i].toFixed(2));
+  s.pc = pcaResult.axes.map(a => Number(a.scores[i].toFixed(4)));
 });
 
 /* 母题回声链 */
@@ -515,6 +541,7 @@ const data = {
   turns,
   addresses,
   echoes,
+  narrativePca,
   teamBridges: {
     teams: teamList,
     matrix: Object.keys(teamMatrix).map(k => teamMatrix[k]).filter(x => x.count > 0),

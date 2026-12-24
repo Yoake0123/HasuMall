@@ -13,7 +13,7 @@
     "Edel Note": { key: "edel", zh: "高岭之音" }
   };
   function teamKey(name) {
-    return TEAMS[name] ? TEAMS[name].key : "gen";
+    return TEAMS[name] ? TEAMS[name].key : "gen"; 
   }
 
   /* ---------- 角色代表色（数据见 characters-data.js 的 color 字段） ---------- */
@@ -73,12 +73,17 @@
     var list = document.querySelector(".nav-list");
     if (!toggle || !list) return;
     toggle.addEventListener("click", function () {
-      toggle.classList.toggle("open");
-      list.classList.toggle("open");
+      var open = !list.classList.contains("open");
+      toggle.classList.toggle("open", open);
+      list.classList.toggle("open", open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      toggle.setAttribute("aria-label", open ? "收起菜单" : "展开菜单");
     });
   }
 
-  /* ---------- 首页轮播 ---------- */
+  /* ---------- 首页轮播 ----------
+     自动播放每 5s 一张；悬停 / 触摸 / 弹窗打开时暂停，并提供手动暂停按钮（WCAG 2.2.2）。
+     非当前 slide 设 aria-hidden，读屏器只念当前一张。 */
   function initCarousel() {
     var root = document.querySelector("[data-carousel]");
     if (!root) return;
@@ -88,6 +93,7 @@
     var total = slides.length;
     var index = 0;
     var timer = null;
+    var paused = false;          // 用户手动暂停
     var INTERVAL = 5000;
 
     for (var i = 0; i < total; i++) {
@@ -100,16 +106,32 @@
     }
     var dots = dotsBox.querySelectorAll("button");
 
+    // 暂停 / 播放按钮：放在圆点右侧
+    var toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "carousel-toggle";
+    toggleBtn.setAttribute("aria-label", "暂停自动播放");
+    toggleBtn.textContent = "❙❙";
+    toggleBtn.addEventListener("click", function () {
+      paused = !paused;
+      toggleBtn.classList.toggle("paused", paused);
+      toggleBtn.textContent = paused ? "▶" : "❙❙";
+      toggleBtn.setAttribute("aria-label", paused ? "恢复自动播放" : "暂停自动播放");
+      if (paused) stop(); else start();
+    });
+    root.appendChild(toggleBtn);
+
     function render() {
       track.style.transform = "translateX(-" + index * 100 + "%)";
       for (var i = 0; i < dots.length; i++) {
         dots[i].classList.toggle("active", i === index);
+        slides[i].setAttribute("aria-hidden", i === index ? "false" : "true");
       }
     }
     function go(n) { index = (n + total) % total; render(); }
 
     function start() {
-      if (timer) return;
+      if (timer || paused) return;
       timer = setInterval(function () { go(index + 1); }, INTERVAL);
     }
     function stop() { clearInterval(timer); timer = null; }
@@ -121,17 +143,58 @@
     root.addEventListener("mouseleave", start);
 
     var startX = null;
+    var swiped = false;          // 滑动切图后的合成 click 不应打开弹窗
     root.addEventListener("touchstart", function (e) { startX = e.touches[0].clientX; stop(); }, { passive: true });
     root.addEventListener("touchend", function (e) {
       if (startX === null) return;
       var dx = e.changedTouches[0].clientX - startX;
-      if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+      if (Math.abs(dx) > 40) {
+        go(index + (dx < 0 ? 1 : -1));
+        swiped = true;
+        setTimeout(function () { swiped = false; }, 400);
+      }
       startX = null;
       start();
     }, { passive: true });
 
+    /* 整张幻灯片可点开「本站简介」弹窗（原生 dialog），三张图共用同一内容 */
+    var modal = document.getElementById("slide-modal");
+    var modalReturnFocus = null;
+    root.addEventListener("click", function (e) {
+      if (swiped) return;
+      if (e.target.closest("[data-slide-modal]")) openSlideModal();
+    });
+    root.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      if (!e.target.closest("[data-slide-modal]")) return;
+      e.preventDefault();
+      openSlideModal();
+    });
+    function openSlideModal() {
+      if (!modal || modal.open) return;
+      stop();
+      modalReturnFocus = document.activeElement;
+      if (modal.showModal) modal.showModal();
+      else modal.setAttribute("open", "");
+    }
+    function closeSlideModal() {
+      if (!modal || !modal.open) return;
+      if (modal.close) modal.close(); else modal.removeAttribute("open");
+    }
+    if (modal) {
+      modal.addEventListener("click", function (e) {
+        if (e.target.closest("[data-slide-modal-close]")) closeSlideModal();
+      });
+      modal.addEventListener("close", function () {
+        // 关闭后把焦点还回触发按钮，并恢复自动播放（若用户没手动暂停）
+        if (modalReturnFocus && modalReturnFocus.focus) modalReturnFocus.focus();
+        start();
+      });
+    }
+
     render();
     start();
+    openSlideModal();   // 打开首页时先展示「本站简介」，关闭后轮播自动恢复
   }
 
   /* ---------- 滚动显现 ---------- */
