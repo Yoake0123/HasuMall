@@ -245,6 +245,10 @@ ok(!read("index.html").includes("banner-sleez"), "旧纯色卡片头图已移除
   ok(!idx.includes("slide-more") && !read("css/style.css").includes(".slide-more"), "「查看详情」按钮及其样式已移除");
   ok(read("css/style.css").includes(".carousel-slide:hover .slide-bg"), "轮播悬停放大样式就位");
 {
+  const idxHead = read("index.html").split("<main")[0];
+  ok((idxHead.match(/<ul/g) || []).length === (idxHead.match(/<\/ul>/g) || []).length && !/<ul[^>]*>\s*<ul/.test(read("index.html")), "首页头部 ul 配平且无嵌套重复（汉堡菜单遮挡 bug 防回潮）");
+}
+{
   const sans = (read("css/style.css").match(/--sans:\s*([^;]+);/) || [])[1] || "";
   ok(sans.startsWith('"MiSans"'), "默认无衬线字体栈以 MiSans 开头");
   ok(read("css/style.css").includes('@import url("../fonts/misans/misans.css")'), "style.css 引入 MiSans 子集");

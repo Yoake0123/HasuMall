@@ -909,8 +909,9 @@ dialog.modal::backdrop {
 }
 .music-card .title-zh { margin-top: 3px; font-size: 13px; color: var(--ink-soft); }
 .tchip {
-  display: inline-block; margin: 3px 6px 0 0;
-  font-size: 12px; line-height: 1; padding: 5px 9px; border-radius: 999px;
+  display: inline-block; margin: 3px 5px 0 0;
+  font-size: 11.5px; line-height: 1.35; padding: 4px 8px; border-radius: 999px;
+  text-wrap: balance; /* 俱乐部全称 17 字在窄卡换行时均衡断行，避免孤字 */
   color: #fff; background: var(--accent); vertical-align: middle;
 }
 .tchip-sleez { background: var(--team-sleez); }

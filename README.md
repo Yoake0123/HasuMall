@@ -64,7 +64,7 @@ node tools/build-analytics.mjs
 ## 测试
 
 ```bash
-node tools/test-features.mjs        # FEATURES-OK：搜索索引、统计口径、页面接入、视觉令牌（287 条）
+node tools/test-features.mjs        # FEATURES-OK：搜索索引、统计口径、页面接入、视觉令牌（288 条）
 node tools/test-banner-probe.mjs    # BANNER-LOADING-OK：首屏与懒加载
 node tools/test-story-detail.mjs    # 剧情详情渲染（46 篇全量）、标签配平、分节可定位、行号锚点、file:// 翻页
 node tools/test-story-ja.mjs        # STORY-JA-OK：中日逐行对齐、原文行号口径、3,891 处引用可命中、假名折叠（25 条）
